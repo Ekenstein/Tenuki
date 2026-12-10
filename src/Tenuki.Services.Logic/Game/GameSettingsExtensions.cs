@@ -1,9 +1,16 @@
-﻿using Tenuki.Commons;
+﻿using System.Collections.Immutable;
+using Tenuki.Commons;
 
 namespace Tenuki.Services.Logic.Game;
 
 internal static class GameSettingsExtensions
 {
+    private static readonly ImmutableArray<int> NoHandicaps = [0];
+
+    private static readonly ImmutableArray<int> LimitedHandicaps = [0, 2, 3, 4];
+
+    private static readonly ImmutableArray<int> StandardHandicaps = [0, 2, 3, 4, 5, 6, 7, 8, 9];
+
     extension(GameSettings settings)
     {
         internal BoardPosition InitialBoardPosition =>
@@ -46,10 +53,10 @@ internal static class GameSettingsExtensions
         internal IEnumerable<int> ValidHandicaps =>
             settings.BoardSize switch
             {
-                < 7 => [0],
-                7 => [0, .. Enumerable.Range(2, 3)],
-                _ when settings.BoardSize % 2 == 0 => [0, .. Enumerable.Range(2, 3)],
-                _ => [0, .. Enumerable.Range(2, 8)],
+                < 7 => NoHandicaps,
+                7 => LimitedHandicaps,
+                _ when settings.BoardSize % 2 == 0 => LimitedHandicaps,
+                _ => StandardHandicaps,
             };
 
         internal int? EdgeDistance =>

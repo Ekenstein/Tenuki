@@ -1,5 +1,4 @@
 ﻿using System.Collections.Immutable;
-using Medallion.Collections;
 
 namespace Tenuki.Utils;
 
@@ -19,29 +18,6 @@ public static class Lists
 
     public static KeyValuePair<TKey, TValue> PairOf<TKey, TValue>(TKey key, TValue value)
         where TKey : notnull => new(key, value);
-
-    public static ImmutableLinkedList<T> LinkedListOf<T>(params T[] items) => [.. items];
-
-    public static ImmutableLinkedList<T> Reverse<T>(
-        this ImmutableLinkedList<T> list,
-        ImmutableLinkedList<T> result
-    )
-    {
-        static ImmutableLinkedList<T> Inner(
-            ImmutableLinkedList<T> list,
-            ImmutableLinkedList<T> result
-        )
-        {
-            if (list.Count == 0)
-            {
-                return result;
-            }
-
-            return Inner(list.Tail, [list.Head, .. result]);
-        }
-
-        return Inner(list, result);
-    }
 
     public static ImmutableList<T>? InitOrNull<T>(this ImmutableList<T> list) =>
         list.IsEmpty ? null : list.RemoveAt(list.Count - 1);
@@ -78,7 +54,7 @@ public static class Lists
         }
 
         var previous = enumerator.Current;
-        var batch = ListOf(previous).ToBuilder();
+        var batch = MutableListOf(previous);
 
         while (enumerator.MoveNext())
         {
