@@ -2,4 +2,4 @@
 
 namespace Tenuki.Server.Http.Models;
 
-public sealed record PostGameCommandRequest(string StateToken, GameCommand Command);
+public sealed record PostGameCommandRequest(long ExpectedRevision, GameCommand Command);

@@ -5,17 +5,13 @@ using Tenuki.Services.Logic.Game;
 
 namespace Tenuki.Services.Application.Game;
 
-public sealed class GameService(
-    IGameStateStore store,
-    IGameStateTokenCodec tokens,
-    IGamePresence presence,
-    TimeProvider timeProvider
-)
+public sealed class GameService(IGameStore store, IGamePresence presence, TimeProvider timeProvider)
 {
-    public Task<GameDescription?> GetGameAsync(GameId gameId, CancellationToken cancellationToken)
+    public async Task<GameState?> GetGameAsync(GameId gameId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return store.GetAsync(gameId, cancellationToken);
+        var gameEntry = await store.GetAsync(gameId, cancellationToken);
+        return gameEntry?.State;
     }
 
     public async IAsyncEnumerable<GameDescription> GetLiveGamesAsync(
@@ -28,69 +24,55 @@ public sealed class GameService(
             var game = await store.GetAsync(gameId, cancellationToken);
             if (game is not null)
             {
-                yield return game;
+                yield return new(game.State.Id, game.State.Settings, game.State.Revision);
             }
         }
     }
 
-    public async Task<Result<GameCommandResponse>> ApplyGameCommandAsync(
-        string stateToken,
+    public async Task<GameCommandResponse> ApplyGameCommandAsync(
+        GameId gameId,
+        long expectedRevision,
         GameCommand command,
         CancellationToken cancellationToken
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var decodeResult = tokens.Decode(stateToken);
-        if (!decodeResult.TryGetValue(out var gameState))
+        var game = await store.GetAsync(gameId, cancellationToken);
+        if (game is null)
         {
-            return new Failure(decodeResult.Errors);
+            return new GameCommandResponse.NotFound(gameId);
         }
 
         var commandOutcome = GameLogic.ApplyGameCommand(
-            gameState,
+            game.State,
             command,
             timeProvider.GetUtcNow()
         );
 
-        var signedState = tokens.Encode(commandOutcome.State);
+        var updatedGame = game with { State = commandOutcome.State };
 
-        var updateOutcome = await store.UpdateAsync(
-            game: new(commandOutcome.State.Id, signedState, commandOutcome.State.Revision),
-            expectedRevision: gameState.Revision,
+        var updateResult = await store.UpdateAsync(
+            game: updatedGame,
+            expectedRevision: expectedRevision,
             committedCommands: commandOutcome is GameCommandOutcome.Applied ? [command] : [],
             cancellationToken: cancellationToken
         );
 
-        return updateOutcome switch
+        if (!updateResult)
         {
-            GameStateUpdateOutcome.NotFound => new Failure([GameServiceErrors.GameNotFound]),
-            GameStateUpdateOutcome.Conflict conflict => new Success<GameCommandResponse>(
-                new GameCommandResponse.Conflict(
-                    conflict.CurrentStateToken,
-                    conflict.CurrentRevision
-                )
-            ),
-            GameStateUpdateOutcome.Updated => Result.Success(ToGameCommandResponse(commandOutcome)),
-        };
-    }
+            return new GameCommandResponse.RevisionMismatch();
+        }
 
-    private GameCommandResponse ToGameCommandResponse(GameCommandOutcome outcome)
-    {
-        var stateToken = tokens.Encode(outcome.State);
-        return outcome switch
+        return commandOutcome switch
         {
             GameCommandOutcome.Applied applied => new GameCommandResponse.Applied(
-                stateToken,
                 applied.State.Revision
             ),
             GameCommandOutcome.Rejected rejected => new GameCommandResponse.Rejected(
-                stateToken,
-                rejected.State.Revision,
                 rejected.Errors
             ),
             GameCommandOutcome.TimeExpired timeExpired => new GameCommandResponse.TimeExpired(
-                stateToken,
                 timeExpired.State.Revision
             ),
         };

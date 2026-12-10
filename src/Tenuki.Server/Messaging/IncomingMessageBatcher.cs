@@ -16,17 +16,20 @@ public static class IncomingMessageBatcher
         {
             var outgoingMessages = batch[0].Message switch
             {
-                IncomingMessage.GameAdded => BatchAddedGames(
-                    batch.Select(x => x.Narrow<IncomingMessage.GameAdded>())
+                IncomingMessage.GameLobbyAdded => BatchAddedGameLobbies(
+                    batch.Select(x => x.Narrow<IncomingMessage.GameLobbyAdded>())
                 ),
-                IncomingMessage.GameRemoved => BatchRemovedGames(
-                    batch.Select(x => x.Narrow<IncomingMessage.GameRemoved>())
+                IncomingMessage.GameLobbyRemoved => BatchRemovedGameLobbies(
+                    batch.Select(x => x.Narrow<IncomingMessage.GameLobbyRemoved>())
                 ),
                 IncomingMessage.GameChanged => BatchChangedGames(
                     batch.Select(x => x.Narrow<IncomingMessage.GameChanged>())
                 ),
                 IncomingMessage.GameLobbyChanged => BatchChangedGameLobbies(
                     batch.Select(x => x.Narrow<IncomingMessage.GameLobbyChanged>())
+                ),
+                IncomingMessage.GameLobbyDescriptionChanged => BatchChangedGameLobbyDescriptions(
+                    batch.Select(x => x.Narrow<IncomingMessage.GameLobbyDescriptionChanged>())
                 ),
             };
 
@@ -37,22 +40,38 @@ public static class IncomingMessageBatcher
         }
     }
 
-    private static IEnumerable<OutgoingMessage<TId>> BatchAddedGames<TId>(
-        IEnumerable<MessageEnvelope<TId, IncomingMessage.GameAdded>> addedGames
+    private static IEnumerable<OutgoingMessage<TId>> BatchChangedGameLobbyDescriptions<TId>(
+        IEnumerable<MessageEnvelope<TId, IncomingMessage.GameLobbyDescriptionChanged>> messages
+    )
+    {
+        var items = messages.ToArray();
+
+        var descriptions = items
+            .GroupBy(x => x.Message.GameLobby.Id)
+            .Select(group => group.MaxBy(x => x.Message.GameLobby.Revision)!.Message.GameLobby);
+
+        yield return new OutgoingMessage<TId>.Lobby(
+            new LobbyMessage.GameLobbiesChanged([.. descriptions]),
+            [.. items.Select(x => x.Id)]
+        );
+    }
+
+    private static IEnumerable<OutgoingMessage<TId>> BatchAddedGameLobbies<TId>(
+        IEnumerable<MessageEnvelope<TId, IncomingMessage.GameLobbyAdded>> addedGames
     )
     {
         yield return new OutgoingMessage<TId>.Lobby(
-            new LobbyMessage.GamesAdded([.. addedGames.Select(x => x.Message.Game)]),
+            new LobbyMessage.GameLobbiesAdded([.. addedGames.Select(x => x.Message.GameLobby)]),
             [.. addedGames.Select(x => x.Id)]
         );
     }
 
-    private static IEnumerable<OutgoingMessage<TId>> BatchRemovedGames<TId>(
-        IEnumerable<MessageEnvelope<TId, IncomingMessage.GameRemoved>> removedGames
+    private static IEnumerable<OutgoingMessage<TId>> BatchRemovedGameLobbies<TId>(
+        IEnumerable<MessageEnvelope<TId, IncomingMessage.GameLobbyRemoved>> removedGames
     )
     {
         yield return new OutgoingMessage<TId>.Lobby(
-            new LobbyMessage.GamesRemoved([.. removedGames.Select(x => x.Message.GameId)]),
+            new LobbyMessage.GameLobbiesRemoved([.. removedGames.Select(x => x.Message.GameId)]),
             [.. removedGames.Select(x => x.Id)]
         );
     }
@@ -61,16 +80,15 @@ public static class IncomingMessageBatcher
         IEnumerable<MessageEnvelope<TId, IncomingMessage.GameLobbyChanged>> messages
     )
     {
-        foreach (var message in messages)
+        foreach (var group in messages.GroupBy(x => x.Message.GameLobby.GameId))
         {
-            var (id, incomingMessage) = message;
-            var outgoingMessage = new GameLobbyMessage.StateUpdated(
-                incomingMessage.GameLobby.GameId,
-                incomingMessage.GameLobby.Revision,
-                incomingMessage.GameLobby
-            );
+            var latest = group.MaxBy(x => x.Message.GameLobby.Revision)!;
+            var state = latest.Message.GameLobby;
 
-            yield return new OutgoingMessage<TId>.GameLobby(outgoingMessage, [id]);
+            yield return new OutgoingMessage<TId>.GameLobby(
+                new GameLobbyMessage.StateUpdated(state.GameId, state.Revision, state),
+                [.. group.Select(x => x.Id)]
+            );
         }
     }
 
@@ -91,12 +109,11 @@ public static class IncomingMessageBatcher
                 var latest = batch[^1];
                 var allCommands = batch.SelectMany(x => x.Message.CommittedCommands);
 
-                var gameMessage = new GameMessage.StateUpdated(
+                var gameMessage = new GameMessage.CommandsCommitted(
                     GameId: gameChangedById.Key,
-                    StateToken: latest.Message.Game.StateToken,
                     PreviousRevision: first.Message.Game.Revision - 1,
                     Revision: latest.Message.Game.Revision,
-                    CommittedCommands: [.. allCommands]
+                    Commands: [.. allCommands]
                 );
 
                 yield return new OutgoingMessage<TId>.Game(

@@ -9,27 +9,45 @@ namespace Tenuki.Server.Http.Actions;
 public static class GameActions
 {
     public static async Task<
-        Results<Ok<GameCommandResponse>, BadRequest<ImmutableList<Error>>>
+        Results<
+            Ok<PostGameCommandResponse>,
+            NotFound<GameId>,
+            Conflict<GameCommandConflictResponse>,
+            BadRequest<ImmutableList<Error>>
+        >
     > PostGameCommandAsync(
         GameService service,
+        GameId gameId,
         PostGameCommandRequest request,
         CancellationToken cancellationToken
     )
     {
         var result = await service.ApplyGameCommandAsync(
-            request.StateToken,
+            gameId,
+            request.ExpectedRevision,
             request.Command,
             cancellationToken
         );
 
         return result switch
         {
-            Success<GameCommandResponse> success => TypedResults.Ok(success.Value),
-            Failure failure => TypedResults.BadRequest(failure.Errors),
+            GameCommandResponse.RevisionMismatch =>
+                TypedResults.Conflict<GameCommandConflictResponse>(
+                    new GameCommandConflictResponse.RevisionMismatch()
+                ),
+            GameCommandResponse.NotFound notFound => TypedResults.NotFound(notFound.GameId),
+            GameCommandResponse.Rejected rejected => TypedResults.BadRequest(rejected.Errors),
+            GameCommandResponse.Applied applied => TypedResults.Ok(
+                new PostGameCommandResponse(applied.Revision)
+            ),
+            GameCommandResponse.TimeExpired timeExpired =>
+                TypedResults.Conflict<GameCommandConflictResponse>(
+                    new GameCommandConflictResponse.TimeExpired(timeExpired.Revision)
+                ),
         };
     }
 
-    public static async Task<Results<Ok<GameDescription>, NotFound<GameId>>> GetGameAsync(
+    public static async Task<Results<Ok<GameState>, NotFound<GameId>>> GetGameAsync(
         GameService service,
         GameId gameId,
         CancellationToken cancellationToken

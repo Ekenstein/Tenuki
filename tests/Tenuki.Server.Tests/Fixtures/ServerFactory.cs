@@ -15,7 +15,6 @@ public sealed class ServerFactory(
 ) : WebApplicationFactory<Program>
 {
     public static readonly ImmutableDictionary<string, string?> ValidConfig = MapOf(
-        PairOf<string, string?>("HmacToken:Secret", "test-secret"),
         PairOf<string, string?>("Redis:ConnectionString", "localhost:6379,password=secret_password")
     );
 

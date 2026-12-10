@@ -8,9 +8,9 @@ namespace Tenuki.Server.Messaging;
 [JsonPolymorphic(InferClosedTypePolymorphism = true)]
 public closed record IncomingMessage
 {
-    public sealed record GameAdded(GameDescription Game) : IncomingMessage;
+    public sealed record GameLobbyAdded(GameLobbyDescription GameLobby) : IncomingMessage;
 
-    public sealed record GameRemoved(GameId GameId) : IncomingMessage;
+    public sealed record GameLobbyRemoved(GameId GameId) : IncomingMessage;
 
     public sealed record GameChanged(
         GameDescription Game,
@@ -18,4 +18,7 @@ public closed record IncomingMessage
     ) : IncomingMessage;
 
     public sealed record GameLobbyChanged(GameLobbyState GameLobby) : IncomingMessage;
+
+    public sealed record GameLobbyDescriptionChanged(GameLobbyDescription GameLobby)
+        : IncomingMessage;
 }

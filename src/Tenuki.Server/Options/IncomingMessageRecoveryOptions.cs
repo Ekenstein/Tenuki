@@ -1,6 +1,6 @@
 ﻿namespace Tenuki.Server.Options;
 
-public sealed record GameNotificationRecoveryOptions
+public sealed record IncomingMessageRecoveryOptions
 {
     public long MinIdleTimeInMs { get; init; } = 60_000L;
     public int MaxNumberOfIterations { get; init; } = 10;

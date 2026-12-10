@@ -13,4 +13,7 @@ public sealed record GameState(
     ulong? PreviousPositionHash,
     PlayerColor? UndoRequestedBy,
     CountingState? Counting
-);
+)
+{
+    public GameDescription ToDescription() => new(Id, Settings, Revision);
+};

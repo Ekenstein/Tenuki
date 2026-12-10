@@ -31,6 +31,11 @@ public sealed class GetGameLobbyTests(ServerFixture fixture) : IClassFixture<Ser
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var expected = new GameLobbyState.Waiting(gameLobby.Id, GameLobbySettings.Default, [], 1);
-        Assert.Equal(expected, await response.GetValueAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(
+            expected,
+            await response.Content.AssertJsonContentAsync<GameLobbyState>(
+                TestContext.Current.CancellationToken
+            )
+        );
     }
 }

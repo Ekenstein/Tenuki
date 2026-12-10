@@ -4,21 +4,12 @@ using Microsoft.Extensions.Time.Testing;
 using Tenuki.Server.Options;
 using Tenuki.Server.Tests.Fixtures;
 using Tenuki.Server.Tests.Utils;
-using Tenuki.Services.Application;
 using Xunit;
 
 namespace Tenuki.Server.Tests;
 
 public sealed class BootstrapTests
 {
-    [Fact]
-    public void Start_Server_Without_Signature_Config_Throws()
-    {
-        var config = ServerFactory.ValidConfig.Remove("HmacToken:Secret");
-        using var server = new ServerFactory(new FakeTimeProvider(), config);
-        Assert.Throws<OptionsValidationException>(server.CreateClient);
-    }
-
     [Fact]
     public void Start_Server_Without_Redis_Config_Throws()
     {
@@ -30,7 +21,7 @@ public sealed class BootstrapTests
     [Fact]
     public void Can_Configure_Game_Notifications()
     {
-        var options = new GameNotificationOptions
+        var options = new IncomingMessageDispatchOptions
         {
             BackgroundService = new() { DelayInMs = 1337 },
         };
@@ -40,7 +31,7 @@ public sealed class BootstrapTests
     [Fact]
     public void Can_Configure_Game_Notification_Recovery()
     {
-        var options = new GameNotificationRecoveryOptions
+        var options = new IncomingMessageRecoveryOptions
         {
             BackgroundService = new() { DelayInMs = 500 },
             BatchSize = 10,
@@ -56,13 +47,6 @@ public sealed class BootstrapTests
     {
         var options = new GamePresenceOptions { BackgroundService = new() { DelayInMs = 1337 } };
         AssertCanConfigure(options, "GamePresence");
-    }
-
-    [Fact]
-    public void Can_Configure_HmacToken()
-    {
-        var options = new HmacTokenOptions { Secret = "Hello World" };
-        AssertCanConfigure(options, "HmacToken");
     }
 
     [Fact]

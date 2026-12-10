@@ -15,10 +15,12 @@ public static class RedisIncomingMessageWriter
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return database.StreamAddAsync(
-            streamSettings.StreamKey,
-            SerializeIncomingMessage(message, jsonOptions)
-        );
+        return database
+            .StreamAddAsync(
+                streamSettings.StreamKey,
+                SerializeIncomingMessage(message, jsonOptions)
+            )
+            .WaitAsync(cancellationToken);
     }
 
     public static Task<RedisValue> QueueAsync(
@@ -30,10 +32,12 @@ public static class RedisIncomingMessageWriter
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return transaction.StreamAddAsync(
-            streamSettings.StreamKey,
-            SerializeIncomingMessage(message, jsonOptions)
-        );
+        return transaction
+            .StreamAddAsync(
+                streamSettings.StreamKey,
+                SerializeIncomingMessage(message, jsonOptions)
+            )
+            .WaitAsync(cancellationToken);
     }
 
     private static NameValueEntry[] SerializeIncomingMessage(

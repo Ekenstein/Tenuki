@@ -2,7 +2,7 @@
 
 namespace Tenuki.Tests.Utils;
 
-public static class Assertions
+public static class ResultAssertions
 {
     public static T AssertNoFailure<T>(this Result<T> result) =>
         result switch

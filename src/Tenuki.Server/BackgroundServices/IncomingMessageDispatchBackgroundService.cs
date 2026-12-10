@@ -5,10 +5,10 @@ using Tenuki.Server.Redis;
 
 namespace Tenuki.Server.BackgroundServices;
 
-internal sealed class GameNotificationBackgroundService(
+internal sealed class IncomingMessageDispatchBackgroundService(
     RedisIncomingMessageReader reader,
     TimeProvider timeProvider,
-    IOptions<GameNotificationOptions> options
+    IOptions<IncomingMessageDispatchOptions> options
 ) : TimedBackgroundService(options.Value.BackgroundService, timeProvider)
 {
     private readonly RedisValue ConsumerName = $"tenuki-broadcaster-{Guid.NewGuid():N}";

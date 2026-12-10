@@ -9,6 +9,27 @@ namespace Tenuki.Server.Tests.Messaging;
 
 public static class Generators
 {
+    private static Gen<MessageEnvelope<Guid, TMessage>[]> CorrelatedMessagesGen<TMessage>(
+        Func<GameId, long, Gen<TMessage>> messageGen
+    )
+    {
+        return from count in Gen.Choose(0, 50)
+            from gameIds in Gen.ListOf(GameIdGen, 3)
+            from revisions in Gen.ArrayOf(Gen.Choose(1, 20), count)
+            from gameIndices in Gen.ArrayOf(Gen.Choose(0, 2), count)
+            from messages in Gen.CollectToSequence(
+                Enumerable
+                    .Range(0, count)
+                    .Select(i => messageGen(gameIds[gameIndices[i]], revisions[i]))
+            )
+            select messages
+                .Select(
+                    (message, index) =>
+                        MessageEnvelope.Create(new Guid(index + 1, 0, 0, new byte[8]), message)
+                )
+                .ToArray();
+    }
+
     public static Gen<Point> PointGen =>
         from x in Gen.Choose(1, 19)
         from y in Gen.Choose(1, 19)
@@ -23,26 +44,81 @@ public static class Generators
 
     public static Gen<GameDescription> GameDescriptionGen =>
         from id in GameIdGen
-        from token in ArbMap.Default.GeneratorFor<Guid>()
         from revision in Gen.Choose(1, 1000)
-        select new GameDescription(id, token.ToString(), revision);
+        select new GameDescription(id, GameSettings.Default, revision);
 
-    public static Gen<IncomingMessage.GameAdded> GameAddedGen =>
-        GameDescriptionGen.Select(x => new IncomingMessage.GameAdded(x));
+    public static Gen<GameLobbyDescription> GameLobbyDescriptionGen =>
+        from id in GameIdGen
+        from revision in Gen.Choose(1, 1000)
+        from settings in GameLobbySettingsGen
+        from status in Gen.Elements(Enum.GetValues<GameLobbyStatus>())
+        select new GameLobbyDescription(id, revision, settings, status);
 
-    public static Gen<IncomingMessage.GameRemoved> GameRemovedGen =>
-        GameIdGen.Select(x => new IncomingMessage.GameRemoved(x));
+    public static Gen<IncomingMessage.GameLobbyAdded> GameLobbyAddedGen =>
+        GameLobbyDescriptionGen.Select(x => new IncomingMessage.GameLobbyAdded(x));
+
+    public static Gen<IncomingMessage.GameLobbyRemoved> GameLobbyRemovedGen =>
+        GameIdGen.Select(x => new IncomingMessage.GameLobbyRemoved(x));
 
     public static Gen<IncomingMessage.GameChanged> GameChangedGen =>
         from game in GameDescriptionGen
         from commands in Gen.ListOf(GameCommandGen)
         select new IncomingMessage.GameChanged(game, [.. commands]);
 
+    public static Gen<IncomingMessage.GameLobbyDescriptionChanged> GameLobbyDescriptionChangedGen =>
+        from lobby in GameLobbyDescriptionGen
+        select new IncomingMessage.GameLobbyDescriptionChanged(lobby);
+
+    public static Gen<ChallengeId> ChallengeIdGen =>
+        ArbMap.Default.GeneratorFor<Guid>().Select(guid => new ChallengeId(guid));
+
+    public static Gen<ColorPreference> ColorPreferenceGen =>
+        Gen.Elements(Enum.GetValues<ColorPreference>());
+
+    public static Gen<GameLobbySettings> GameLobbySettingsGen =>
+        from colorPreference in ColorPreferenceGen
+        select new GameLobbySettings(GameSettings.Default, colorPreference);
+
+    public static Gen<GameChallenge> GameChallengeGen =>
+        from id in ChallengeIdGen
+        from settings in GameLobbySettingsGen
+        select new GameChallenge(id, settings);
+
+    public static Gen<GameLobbyState.Waiting> WaitingGameLobbyStateGen(
+        GameId gameId,
+        long revision
+    ) =>
+        from settings in GameLobbySettingsGen
+        from challenges in Gen.ListOf(GameChallengeGen)
+        select new GameLobbyState.Waiting(gameId, settings, [.. challenges], revision);
+
+    public static Gen<GameLobbyState.Started> StartedGameLobbyStateGen(
+        GameId gameId,
+        long revision
+    ) =>
+        from settings in GameLobbySettingsGen
+        from challengeId in ChallengeIdGen
+        select new GameLobbyState.Started(gameId, settings, challengeId, revision);
+
+    public static Gen<GameLobbyState> GameLobbyStateGen(GameId gameId, long revision) =>
+        Gen.OneOf(
+            WaitingGameLobbyStateGen(gameId, revision).Select(x => (GameLobbyState)x),
+            StartedGameLobbyStateGen(gameId, revision).Select(x => (GameLobbyState)x)
+        );
+
+    public static Gen<IncomingMessage.GameLobbyChanged> GameLobbyChangedGen =>
+        from gameId in GameIdGen
+        from revision in Gen.Choose(1, 1000)
+        from state in GameLobbyStateGen(gameId, revision)
+        select new IncomingMessage.GameLobbyChanged(state);
+
     public static Gen<IncomingMessage> IncomingMessageGen =>
         Gen.OneOf(
-            GameAddedGen.Select(x => (IncomingMessage)x),
+            GameLobbyAddedGen.Select(x => (IncomingMessage)x),
             GameChangedGen.Select(x => (IncomingMessage)x),
-            GameRemovedGen.Select(x => (IncomingMessage)x)
+            GameLobbyRemovedGen.Select(x => (IncomingMessage)x),
+            GameLobbyDescriptionChangedGen.Select(x => (IncomingMessage)x),
+            GameLobbyChangedGen.Select(x => (IncomingMessage)x)
         );
 
     public static Gen<ImmutableList<IncomingMessage.GameChanged>> ConsecutiveGameChangesGen =>
@@ -53,7 +129,7 @@ public static class Generators
         select Enumerable
             .Range(0, count)
             .Select(i => new IncomingMessage.GameChanged(
-                new GameDescription(gameId, $"state-{startRevision + i}", startRevision + i),
+                new GameDescription(gameId, GameSettings.Default, startRevision + i),
                 [commands[i]]
             ))
             .ToImmutableList();
@@ -136,32 +212,50 @@ public static class Generators
     public static Arbitrary<MessageEnvelope<
         Guid,
         IncomingMessage.GameChanged
-    >[]> GameChangedMessages()
-    {
-        var gen =
-            from count in Gen.Choose(0, 50)
-            from gameIds in Gen.ListOf(GameIdGen, 3)
-            from revisions in Gen.ArrayOf(Gen.Choose(1, 20), count)
-            from gameIndices in Gen.ArrayOf(Gen.Choose(0, 2), count)
-            from stateTokens in Gen.ArrayOf(ArbMap.Default.GeneratorFor<Guid>(), count)
-            from commands in Gen.ArrayOf(Gen.ListOf(GameCommandGen), count)
-            select Enumerable
-                .Range(0, count)
-                .Select(i =>
-                {
-                    var game = new GameDescription(
-                        gameIds[gameIndices[i]],
-                        stateTokens[i].ToString("N"),
-                        revisions[i]
-                    );
+    >[]> GameChangedMessages() =>
+        Arb.From(
+            CorrelatedMessagesGen(
+                (gameId, revision) =>
+                    from commands in Gen.ListOf(GameCommandGen)
+                    select new IncomingMessage.GameChanged(
+                        new GameDescription(gameId, GameSettings.Default, revision),
+                        [.. commands]
+                    )
+            )
+        );
 
-                    return MessageEnvelope.Create(
-                        Guid.NewGuid(),
-                        new IncomingMessage.GameChanged(game, [.. commands[i]])
-                    );
-                })
-                .ToArray();
+    public static Arbitrary<
+        ImmutableList<IncomingMessage.GameChanged>
+    > ConsecutiveGameChangesArbitrary() => Arb.From(ConsecutiveGameChangesGen);
 
-        return Arb.From(gen);
-    }
+    public static Arbitrary<MessageEnvelope<
+        Guid,
+        IncomingMessage.GameLobbyDescriptionChanged
+    >[]> GameLobbyDescriptionChangedMessages() =>
+        Arb.From(
+            CorrelatedMessagesGen(
+                (gameId, revision) =>
+                    from status in Gen.Elements(Enum.GetValues<GameLobbyStatus>())
+                    select new IncomingMessage.GameLobbyDescriptionChanged(
+                        new GameLobbyDescription(
+                            gameId,
+                            revision,
+                            GameLobbySettings.Default,
+                            status
+                        )
+                    )
+            )
+        );
+
+    public static Arbitrary<MessageEnvelope<
+        Guid,
+        IncomingMessage.GameLobbyChanged
+    >[]> GameLobbyChangedMessages() =>
+        Arb.From(
+            CorrelatedMessagesGen(
+                (gameId, revision) =>
+                    GameLobbyStateGen(gameId, revision)
+                        .Select(state => new IncomingMessage.GameLobbyChanged(state))
+            )
+        );
 }

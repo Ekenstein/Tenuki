@@ -1,7 +1,7 @@
 ﻿using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
-namespace Tenuki.Server;
+namespace Tenuki.Server.Configuration;
 
 public static class RedisConfiguration
 {

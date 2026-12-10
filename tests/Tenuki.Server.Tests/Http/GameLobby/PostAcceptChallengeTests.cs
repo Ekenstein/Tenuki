@@ -93,7 +93,7 @@ public sealed class PostAcceptChallengeTests(ServerFixture fixture) : IClassFixt
     }
 
     [Fact]
-    public async Task Post_Accept_Challenge_Returns_201_Created_And_Notifies_Lobby_Subscibers()
+    public async Task Post_Accept_Challenge_Returns_201_Created_And_Notifies_GameLobby_Subscibers()
     {
         var game = await fixture
             .PostGameLobbyAsync(GameLobbySettings.Default, TestContext.Current.CancellationToken)
@@ -108,7 +108,7 @@ public sealed class PostAcceptChallengeTests(ServerFixture fixture) : IClassFixt
 
         await using var hubClient = fixture.CreateHubClient();
         await hubClient.StartAsync(TestContext.Current.CancellationToken);
-        await hubClient.JoinLobbyAsync(TestContext.Current.CancellationToken);
+        await hubClient.JoinGameLobbyAsync(game.Id, TestContext.Current.CancellationToken);
 
         using var response = await fixture.GameLobbies.PostAcceptChallengeAsync(
             game.Id,
@@ -118,18 +118,11 @@ public sealed class PostAcceptChallengeTests(ServerFixture fixture) : IClassFixt
         );
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var gameDescription = await response.Content.ReadFromJsonAsync<GameDescription>(
-            JsonUtils.DefaultOptions,
-            TestContext.Current.CancellationToken
-        );
-        Assert.NotNull(gameDescription);
-        Assert.Equal(game.Id, gameDescription.Id);
-        Assert.Equal(1, gameDescription.Revision);
 
         var location = response.Headers.Location;
         Assert.NotNull(location);
 
-        var expectedLocation = $"/api/games/{gameDescription.Id}";
+        var expectedLocation = $"/api/games/{game.Id}";
         var actualLocation = location.IsAbsoluteUri
             ? location.AbsolutePath
             : location.OriginalString;
@@ -139,8 +132,8 @@ public sealed class PostAcceptChallengeTests(ServerFixture fixture) : IClassFixt
         await fixture.ProcessIncomingMessagesAsync(TestContext.Current.CancellationToken);
 
         var receivedMessages =
-            await hubClient.LobbyMessages.WaitForMessageAsync<LobbyMessage.GamesAdded>(
-                message => message.Games.Contains(gameDescription),
+            await hubClient.GameLobbyMessages.WaitForMessageAsync<GameLobbyMessage.StateUpdated>(
+                message => message.GameId == game.Id,
                 TimeSpan.FromSeconds(5),
                 TestContext.Current.CancellationToken
             );

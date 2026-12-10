@@ -118,7 +118,7 @@ public static class GameLobbyActions
 
     public static async Task<
         Results<
-            CreatedAtRoute<GameDescription>,
+            CreatedAtRoute,
             BadRequest<ImmutableList<Error>>,
             NotFound<GameId>,
             Conflict,
@@ -149,9 +149,8 @@ public static class GameLobbyActions
         return outcome switch
         {
             AcceptChallengeOutcome.Created created => TypedResults.CreatedAtRoute(
-                created.Game,
-                routeName: Endpoints.GetGame,
-                routeValues: new { gameId = created.Game.Id }
+                Endpoints.GetGame,
+                new { gameId = created.Lobby.Id }
             ),
             AcceptChallengeOutcome.Conflict => TypedResults.Conflict(),
             AcceptChallengeOutcome.NotFound notFound => TypedResults.NotFound(notFound.GameId),

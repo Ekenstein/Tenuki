@@ -7,7 +7,6 @@ namespace Tenuki.Services.Application.GameLobby;
 
 public sealed class GameLobbyService(
     IGameLobbyStore store,
-    IGameStateTokenCodec codec,
     IIdGenerator idGenerator,
     Random random,
     TimeProvider timeProvider
@@ -207,22 +206,15 @@ public sealed class GameLobbyService(
             gameLobby.State.Settings.GameSettings,
             timeProvider.GetUtcNow()
         );
-        if (!result.TryGetValue(out var game))
+        if (!result.TryGetValue(out var gameState))
         {
             return new AcceptChallengeOutcome.Failure(result.Errors);
         }
 
-        var encodedState = codec.Encode(game);
-        var description = new GameDescription(game.Id, encodedState, game.Revision);
+        var game = new GameEntry(gameState, gameOwnership);
 
-        return !await store.StartAsync(
-            gameLobby,
-            description,
-            gameOwnership,
-            previousRevision,
-            cancellationToken
-        )
+        return !await store.StartAsync(gameLobby, game, previousRevision, cancellationToken)
             ? new AcceptChallengeOutcome.Conflict()
-            : new AcceptChallengeOutcome.Created(description);
+            : new AcceptChallengeOutcome.Created(gameLobby.State.ToDescription());
     }
 }

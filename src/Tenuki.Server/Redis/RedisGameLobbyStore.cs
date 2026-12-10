@@ -24,9 +24,23 @@ public sealed class RedisGameLobbyStore(
         var gameKeyDoesNotExist = Condition.KeyNotExists(key);
 
         transaction.AddCondition(gameKeyDoesNotExist);
-        var addGame = transaction.HashSetAsync(
+        var addGameLobby = transaction.HashSetAsync(
             key,
-            lobby.ToEntries(jsonOptions.Value.SerializerOptions)
+            lobby.ToHashEntries(jsonOptions.Value.SerializerOptions)
+        );
+
+        var notifyGameLobbyAdded = transaction.QueueAsync(
+            new IncomingMessage.GameLobbyAdded(
+                new(
+                    lobby.State.GameId,
+                    lobby.State.Revision,
+                    lobby.State.Settings,
+                    GameLobbyStatus.Waiting
+                )
+            ),
+            streamSettings,
+            jsonOptions.Value.SerializerOptions,
+            cancellationToken
         );
 
         if (!await transaction.ExecuteAsync().WaitAsync(cancellationToken))
@@ -34,7 +48,8 @@ public sealed class RedisGameLobbyStore(
             return false;
         }
 
-        await addGame.WaitAsync(cancellationToken);
+        await Task.WhenAll(addGameLobby, notifyGameLobbyAdded).WaitAsync(cancellationToken);
+
         return true;
     }
 
@@ -103,14 +118,19 @@ public sealed class RedisGameLobbyStore(
                 jsonOptions.Value.SerializerOptions,
                 cancellationToken
             ),
-            transaction.HashSetAsync(key, lobby.ToEntries(jsonOptions.Value.SerializerOptions))
+            transaction.QueueAsync(
+                new IncomingMessage.GameLobbyDescriptionChanged(lobby.State.ToDescription()),
+                streamSettings,
+                jsonOptions.Value.SerializerOptions,
+                cancellationToken
+            ),
+            transaction.HashSetAsync(key, lobby.ToHashEntries(jsonOptions.Value.SerializerOptions))
         );
     }
 
     public async Task<bool> StartAsync(
         GameLobbyEntry lobby,
-        GameDescription game,
-        GameOwnership ownership,
+        GameEntry game,
         long expectedRevision,
         CancellationToken cancellationToken
     )
@@ -132,18 +152,14 @@ public sealed class RedisGameLobbyStore(
             expectedRevision,
             cancellationToken
         );
-        var addGame = transaction.HashSetAsync(gameKey, game.ToEntries());
-        var notifyGameAdded = transaction.QueueAsync(
-            new IncomingMessage.GameAdded(game),
-            streamSettings,
-            jsonOptions.Value.SerializerOptions,
-            cancellationToken
+        var addGame = transaction.HashSetAsync(
+            gameKey,
+            game.ToHashEntries(jsonOptions.Value.SerializerOptions)
         );
 
         if (await transaction.ExecuteAsync().WaitAsync(cancellationToken))
         {
-            await Task.WhenAll(addGame, updateGameLobby, notifyGameAdded)
-                .WaitAsync(cancellationToken);
+            await Task.WhenAll(addGame, updateGameLobby).WaitAsync(cancellationToken);
             return true;
         }
 

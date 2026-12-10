@@ -9,7 +9,7 @@ public closed record AcceptChallengeOutcome
 
     public sealed record NotFound(GameId GameId) : AcceptChallengeOutcome;
 
-    public sealed record Created(GameDescription Game) : AcceptChallengeOutcome;
+    public sealed record Created(GameLobbyDescription Lobby) : AcceptChallengeOutcome;
 
     public sealed record Conflict : AcceptChallengeOutcome;
 

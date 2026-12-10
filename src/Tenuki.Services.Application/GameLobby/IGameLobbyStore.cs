@@ -14,8 +14,7 @@ public interface IGameLobbyStore
     );
     Task<bool> StartAsync(
         GameLobbyEntry lobby,
-        GameDescription game,
-        GameOwnership ownership,
+        GameEntry game,
         long expectedRevision,
         CancellationToken cancellationToken
     );

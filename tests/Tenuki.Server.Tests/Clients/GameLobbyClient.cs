@@ -1,27 +1,24 @@
 ﻿using Tenuki.Commons;
-using Tenuki.Server.Http.Models;
-using Tenuki.Tests.Utils;
 
 namespace Tenuki.Server.Tests.Clients;
 
 public sealed class GameLobbyClient(HttpClient httpClient)
 {
-    public async Task<JsonHttpResponseMessage<PostGameLobbyResponse>> PostGameLobbyAsync(
+    public Task<HttpResponseMessage> PostGameLobbyAsync(
         GameLobbySettings settings,
         CancellationToken cancellationToken
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var response = await httpClient.PostAsJsonAsync(
+        return httpClient.PostAsJsonAsync(
             "api/game-lobbies",
             settings,
             JsonUtils.DefaultOptions,
             cancellationToken
         );
-        return new(response);
     }
 
-    public async Task<JsonHttpResponseMessage<GameLobbyState>> GetGameLobbyAsync(
+    public Task<HttpResponseMessage> GetGameLobbyAsync(
         GameId gameId,
         CancellationToken cancellationToken
     )
@@ -29,29 +26,25 @@ public sealed class GameLobbyClient(HttpClient httpClient)
         cancellationToken.ThrowIfCancellationRequested();
         using var request = new HttpRequestMessage(HttpMethod.Get, $"api/game-lobbies/{gameId}");
 
-        var response = await httpClient.SendAsync(request, cancellationToken);
-
-        return new(response);
+        return httpClient.SendAsync(request, cancellationToken);
     }
 
-    public async Task<JsonHttpResponseMessage<PostGameChallengeResponse>> PostChallengeAsync(
+    public Task<HttpResponseMessage> PostChallengeAsync(
         GameId gameId,
         GameLobbySettings challenge,
         CancellationToken cancellationToken
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var response = await httpClient.PostAsJsonAsync(
+        return httpClient.PostAsJsonAsync(
             $"api/game-lobbies/{gameId}/challenge",
             challenge,
             JsonUtils.DefaultOptions,
             cancellationToken
         );
-
-        return new(response);
     }
 
-    public async Task<HttpResponseMessage> DeleteChallengeAsync(
+    public Task<HttpResponseMessage> DeleteChallengeAsync(
         GameId gameId,
         ChallengeId challengeId,
         string? ownerToken,
@@ -69,10 +62,10 @@ public sealed class GameLobbyClient(HttpClient httpClient)
             AddOwnerToken(request, ownerToken);
         }
 
-        return await httpClient.SendAsync(request, cancellationToken);
+        return httpClient.SendAsync(request, cancellationToken);
     }
 
-    public async Task<JsonHttpResponseMessage<GameDescription>> PostAcceptChallengeAsync(
+    public Task<HttpResponseMessage> PostAcceptChallengeAsync(
         GameId gameId,
         ChallengeId challengeId,
         string? ownerToken,
@@ -90,9 +83,7 @@ public sealed class GameLobbyClient(HttpClient httpClient)
             AddOwnerToken(request, ownerToken);
         }
 
-        var response = await httpClient.SendAsync(request, cancellationToken);
-
-        return new(response);
+        return httpClient.SendAsync(request, cancellationToken);
     }
 
     private static void AddOwnerToken(HttpRequestMessage request, string ownerToken)

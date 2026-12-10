@@ -1,23 +1,19 @@
 ﻿using System.Collections.Immutable;
 using System.Text.Json.Serialization;
+using Tenuki.Commons;
 
 namespace Tenuki.Services.Application.Game;
 
 [JsonPolymorphic(InferClosedTypePolymorphism = true)]
-public closed record GameCommandResponse(string StateToken, long Revision)
+public closed record GameCommandResponse
 {
-    public sealed record Applied(string StateToken, long Revision)
-        : GameCommandResponse(StateToken, Revision);
+    public sealed record Applied(long Revision) : GameCommandResponse;
 
-    public sealed record Rejected(string StateToken, long Revision, ImmutableList<Error> Errors)
-        : GameCommandResponse(StateToken, Revision);
+    public sealed record Rejected(ImmutableList<Error> Errors) : GameCommandResponse;
 
-    public sealed record TimeExpired(string StateToken, long Revision)
-        : GameCommandResponse(StateToken, Revision);
+    public sealed record TimeExpired(long Revision) : GameCommandResponse;
 
-    public sealed record Conflict(string StateToken, long Revision)
-        : GameCommandResponse(StateToken, Revision);
+    public sealed record RevisionMismatch : GameCommandResponse;
 
-    public sealed record Count(string StateToken, long Revision)
-        : GameCommandResponse(StateToken, Revision);
+    public sealed record NotFound(GameId GameId) : GameCommandResponse;
 }

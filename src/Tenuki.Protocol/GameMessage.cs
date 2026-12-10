@@ -7,11 +7,10 @@ namespace Tenuki.Protocol;
 [JsonPolymorphic(InferClosedTypePolymorphism = true)]
 public closed record GameMessage(GameId GameId)
 {
-    public sealed record StateUpdated(
+    public sealed record CommandsCommitted(
         GameId GameId,
-        string StateToken,
         long PreviousRevision,
         long Revision,
-        ImmutableList<GameCommand> CommittedCommands
+        ImmutableList<GameCommand> Commands
     ) : GameMessage(GameId);
 }

@@ -5,9 +5,9 @@ using Tenuki.Server.Redis;
 
 namespace Tenuki.Server.BackgroundServices;
 
-internal sealed class GameNotificationRecoveryBackgroundService(
+internal sealed class IncomingMessageRecoveryBackgroundService(
     RedisIncomingMessageReader reader,
-    IOptions<GameNotificationRecoveryOptions> options,
+    IOptions<IncomingMessageRecoveryOptions> options,
     TimeProvider timeProvider
 ) : TimedBackgroundService(options.Value.BackgroundService, timeProvider)
 {

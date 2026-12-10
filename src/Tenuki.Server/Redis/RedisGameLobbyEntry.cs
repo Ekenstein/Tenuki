@@ -12,7 +12,7 @@ public static class RedisGameLobbyEntry
     private static readonly RedisValue MetadataEntryName = "metadata";
     private static readonly RedisValue OwnershipEntryName = "ownership";
 
-    public static HashEntry[] ToEntries(
+    public static HashEntry[] ToHashEntries(
         this GameLobbyEntry entry,
         JsonSerializerOptions jsonOptions
     ) =>

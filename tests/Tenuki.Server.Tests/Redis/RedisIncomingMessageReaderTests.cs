@@ -29,7 +29,7 @@ public sealed class RedisIncomingMessageReaderTests(RedisFixture fixture)
             ConsumerGroup: $"tenuki:test:group:{Guid.NewGuid():N}"
         );
 
-        var message = new IncomingMessage.GameRemoved(GameId.NewId());
+        var message = new IncomingMessage.GameLobbyRemoved(GameId.NewId());
         var messageId = await db.QueueAsync(
             message,
             streamSettings,
@@ -151,7 +151,7 @@ public sealed class RedisIncomingMessageReaderTests(RedisFixture fixture)
         for (var i = 0; i < messageCount; i++)
         {
             var id = await db.QueueAsync(
-                new IncomingMessage.GameRemoved(GameId.NewId()),
+                new IncomingMessage.GameLobbyRemoved(GameId.NewId()),
                 streamSettings,
                 JsonUtils.DefaultOptions,
                 TestContext.Current.CancellationToken

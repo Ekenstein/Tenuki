@@ -4,6 +4,8 @@ using Tenuki.Commons;
 using Tenuki.Server.Redis;
 using Tenuki.Server.Tests.Fixtures;
 using Tenuki.Services.Application.Game;
+using Tenuki.Services.Logic.Game;
+using Tenuki.Tests.Utils;
 using Xunit;
 
 namespace Tenuki.Server.Tests.Redis;
@@ -14,7 +16,14 @@ public sealed class RedisGameStateStoreTests(RedisFixture fixture) : IClassFixtu
         Microsoft.Extensions.Options.Options.Create(
             new JsonOptions().Apply(x => JsonUtils.ConfigureOptions(x.SerializerOptions))
         );
-    private readonly RedisGameStateStore Instance = new(
+
+    private static GameEntry CreateGameEntry() =>
+        new(
+            GameLogic.CreateGame(GameId.NewId(), GameSettings.Default, new()).AssertNoFailure(),
+            new(SecretToken.Generate().ComputeHash(), SecretToken.Generate().ComputeHash())
+        );
+
+    private readonly RedisGameStore Instance = new(
         fixture.Connection,
         RedisStreamSettings.Default,
         JsonOptions
@@ -28,67 +37,67 @@ public sealed class RedisGameStateStoreTests(RedisFixture fixture) : IClassFixtu
     }
 
     [Fact]
-    public async Task GetAsync_Returns_State_Token_For_Created_Game()
+    public async Task GetAsync_Returns_Created_Game()
     {
-        var expectedGame = new GameDescription(GameId.NewId(), "Hello World", 1);
+        var expectedGame = CreateGameEntry();
         await SeedGameAsync(expectedGame);
         var actualGame = await Instance.GetAsync(
-            expectedGame.Id,
+            expectedGame.State.Id,
             TestContext.Current.CancellationToken
         );
         Assert.NotNull(actualGame);
-        Assert.Equal(expectedGame, actualGame);
+        Assert.Equivalent(expectedGame, actualGame, strict: true);
     }
 
     [Fact]
-    public async Task UpdateAsync_Returns_NotFound_If_Game_Does_Not_Exist()
+    public async Task UpdateAsync_Returns_False_If_Game_Does_Not_Exist()
     {
         var result = await Instance.UpdateAsync(
-            new(GameId.NewId(), "", 0),
+            CreateGameEntry(),
             1,
             [],
             TestContext.Current.CancellationToken
         );
-        Assert.IsType<GameStateUpdateOutcome.NotFound>(result);
+        Assert.False(result);
     }
 
     [Fact]
-    public async Task UpdateAsync_Returns_Updated_If_Game_Has_Expected_Revision()
+    public async Task UpdateAsync_Returns_True_If_Game_Has_Expected_Revision()
     {
-        var gameId = GameId.NewId();
-        await SeedGameAsync(new(gameId, "Hello World", 0));
-        Assert.IsType<GameStateUpdateOutcome.Updated>(
-            await Instance.UpdateAsync(
-                new(gameId, "Another world", 1),
-                0,
-                [],
-                TestContext.Current.CancellationToken
-            )
+        var game = CreateGameEntry();
+
+        await SeedGameAsync(game);
+        var result = await Instance.UpdateAsync(
+            game,
+            game.State.Revision,
+            [],
+            TestContext.Current.CancellationToken
         );
+        Assert.True(result);
     }
 
     [Fact]
-    public async Task UpdateAsync_Returns_Conflict_If_Game_Does_Not_Have_Expected_Revision()
+    public async Task UpdateAsync_Returns_False_If_Game_Does_Not_Have_Expected_Revision()
     {
-        var gameId = GameId.NewId();
-        const string stateToken = "Hello World";
-        await SeedGameAsync(new(gameId, stateToken, 0));
-        var conflict = Assert.IsType<GameStateUpdateOutcome.Conflict>(
-            await Instance.UpdateAsync(
-                new(gameId, "Another world", 2),
-                1,
-                [],
-                TestContext.Current.CancellationToken
-            )
+        var game = CreateGameEntry();
+        await SeedGameAsync(game);
+        var result = await Instance.UpdateAsync(
+            game,
+            game.State.Revision - 1,
+            [],
+            TestContext.Current.CancellationToken
         );
-        Assert.Equal(stateToken, conflict.CurrentStateToken);
+        Assert.False(result);
     }
 
-    private async Task SeedGameAsync(GameDescription game)
+    private async Task SeedGameAsync(GameEntry game)
     {
         var db = fixture.Connection.GetDatabase();
 
-        await db.HashSetAsync(RedisConstants.GameKey(game.Id), game.ToEntries())
+        await db.HashSetAsync(
+                RedisConstants.GameKey(game.State.Id),
+                game.ToHashEntries(JsonUtils.DefaultOptions)
+            )
             .WaitAsync(TestContext.Current.CancellationToken);
     }
 }

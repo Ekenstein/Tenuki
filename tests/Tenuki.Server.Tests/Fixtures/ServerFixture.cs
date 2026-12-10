@@ -3,13 +3,10 @@ using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
-using Tenuki.Commons;
 using Tenuki.Server.BackgroundServices;
 using Tenuki.Server.Redis;
 using Tenuki.Server.Tests.Clients;
 using Tenuki.Services.Application;
-using Tenuki.Services.Application.Game;
-using Tenuki.Tests.Utils;
 
 namespace Tenuki.Server.Tests.Fixtures;
 
@@ -100,12 +97,6 @@ public sealed class ServerFixture : IAsyncDisposable
         cancellationToken.ThrowIfCancellationRequested();
         var presence = _serverFactory.Services.GetRequiredService<IConnectionPresence>();
         await presence.UnregisterAsync(connectionId, cancellationToken);
-    }
-
-    public GameState DecodeStateToken(string stateToken)
-    {
-        var tokenCodec = _serverFactory.Services.GetRequiredService<IGameStateTokenCodec>();
-        return tokenCodec.Decode(stateToken).AssertNoFailure();
     }
 
     public async ValueTask DisposeAsync()
