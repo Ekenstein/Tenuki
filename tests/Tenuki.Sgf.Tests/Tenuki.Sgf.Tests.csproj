@@ -12,7 +12,6 @@
     <PackageReference Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Tenuki.Sgf\Tenuki.Sgf.csproj" />
     <ProjectReference Include="..\Tenuki.Tests.Utils\Tenuki.Tests.Utils.csproj" />
   </ItemGroup>
 </Project>

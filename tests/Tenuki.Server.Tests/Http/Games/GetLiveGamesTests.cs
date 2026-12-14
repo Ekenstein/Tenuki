@@ -14,7 +14,7 @@ public sealed class GetLiveGamesTests(ServerFixture fixture) : IClassFixture<Ser
             .CreateGameAsync(GameLobbySettings.Default, TestContext.Current.CancellationToken)
             .AssertNoFailureAsync(TestContext.Current.CancellationToken);
         var liveGames = await fixture.GetLiveGamesAsync(TestContext.Current.CancellationToken);
-        Assert.DoesNotContain(game.ToDescription(), liveGames.Games);
+        Assert.DoesNotContain(game.State.ToDescription(), liveGames.Games);
     }
 
     [Fact]
@@ -25,9 +25,9 @@ public sealed class GetLiveGamesTests(ServerFixture fixture) : IClassFixture<Ser
             .AssertNoFailureAsync(TestContext.Current.CancellationToken);
         await using var client = fixture.CreateHubClient();
         await client.StartAsync(TestContext.Current.CancellationToken);
-        await client.JoinGameAsync(game.Id, TestContext.Current.CancellationToken);
+        await client.JoinGameAsync(game.State.Id, TestContext.Current.CancellationToken);
         var liveGames = await fixture.GetLiveGamesAsync(TestContext.Current.CancellationToken);
-        Assert.Contains(game.ToDescription(), liveGames.Games);
+        Assert.Contains(game.State.ToDescription(), liveGames.Games);
     }
 
     [Fact]
@@ -39,11 +39,11 @@ public sealed class GetLiveGamesTests(ServerFixture fixture) : IClassFixture<Ser
         await using (var client = fixture.CreateHubClient())
         {
             await client.StartAsync(TestContext.Current.CancellationToken);
-            await client.JoinGameAsync(game.Id, TestContext.Current.CancellationToken);
+            await client.JoinGameAsync(game.State.Id, TestContext.Current.CancellationToken);
         }
 
         var liveGames = await fixture.GetLiveGamesAsync(TestContext.Current.CancellationToken);
-        Assert.DoesNotContain(game.ToDescription(), liveGames.Games);
+        Assert.DoesNotContain(game.State.ToDescription(), liveGames.Games);
     }
 
     [Fact]
@@ -54,13 +54,13 @@ public sealed class GetLiveGamesTests(ServerFixture fixture) : IClassFixture<Ser
             .AssertNoFailureAsync(TestContext.Current.CancellationToken);
         await using var client = fixture.CreateHubClient();
         await client.StartAsync(TestContext.Current.CancellationToken);
-        await client.JoinGameAsync(game.Id, TestContext.Current.CancellationToken);
+        await client.JoinGameAsync(game.State.Id, TestContext.Current.CancellationToken);
         await fixture.ExpireConnectionPresenceAsync(
             client.ConnectionId,
             TestContext.Current.CancellationToken
         );
         var liveGames = await fixture.GetLiveGamesAsync(TestContext.Current.CancellationToken);
-        Assert.DoesNotContain(game.ToDescription(), liveGames.Games);
+        Assert.DoesNotContain(game.State.ToDescription(), liveGames.Games);
     }
 
     [Fact]
@@ -72,11 +72,11 @@ public sealed class GetLiveGamesTests(ServerFixture fixture) : IClassFixture<Ser
 
         await using var client = fixture.CreateHubClient();
         await client.StartAsync(TestContext.Current.CancellationToken);
-        await client.JoinGameAsync(game.Id, TestContext.Current.CancellationToken);
+        await client.JoinGameAsync(game.State.Id, TestContext.Current.CancellationToken);
 
         // Initially live.
         var liveGames = await fixture.GetLiveGamesAsync(TestContext.Current.CancellationToken);
-        Assert.Contains(game.ToDescription(), liveGames.Games);
+        Assert.Contains(game.State.ToDescription(), liveGames.Games);
 
         // Simulate expired presence.
         await fixture.ExpireConnectionPresenceAsync(
@@ -85,12 +85,12 @@ public sealed class GetLiveGamesTests(ServerFixture fixture) : IClassFixture<Ser
         );
 
         liveGames = await fixture.GetLiveGamesAsync(TestContext.Current.CancellationToken);
-        Assert.DoesNotContain(game.ToDescription(), liveGames.Games);
+        Assert.DoesNotContain(game.State.ToDescription(), liveGames.Games);
 
         // Refresh all registered connections.
         await fixture.RefreshConnectionPresenceAsync(TestContext.Current.CancellationToken);
 
         liveGames = await fixture.GetLiveGamesAsync(TestContext.Current.CancellationToken);
-        Assert.Contains(game.ToDescription(), liveGames.Games);
+        Assert.Contains(game.State.ToDescription(), liveGames.Games);
     }
 }

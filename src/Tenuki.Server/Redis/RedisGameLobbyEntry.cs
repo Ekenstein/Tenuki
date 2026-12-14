@@ -5,7 +5,7 @@ using Tenuki.Services.Application.GameLobby;
 
 namespace Tenuki.Server.Redis;
 
-public static class RedisGameLobbyEntry
+internal static class RedisGameLobbyEntry
 {
     public static readonly RedisValue GameIdEntryName = "gameId";
     public static readonly RedisValue RevisionEntryName = "revision";

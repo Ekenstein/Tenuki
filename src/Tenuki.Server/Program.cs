@@ -1,4 +1,3 @@
-using Tenuki.Server;
 using Tenuki.Server.Configuration;
 using Tenuki.Server.Http.Routes;
 

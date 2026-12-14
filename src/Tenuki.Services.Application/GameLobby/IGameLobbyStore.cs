@@ -7,6 +7,11 @@ public interface IGameLobbyStore
 {
     Task<GameLobbyEntry?> GetAsync(GameId gameId, CancellationToken cancellationToken);
     Task<bool> CreateAsync(GameLobbyEntry lobby, CancellationToken cancellationToken);
+    Task<bool> RemoveAsync(
+        GameId gameId,
+        long expectedRevision,
+        CancellationToken cancellationToken
+    );
     Task<bool> UpdateAsync(
         GameLobbyEntry lobby,
         long expectedRevision,

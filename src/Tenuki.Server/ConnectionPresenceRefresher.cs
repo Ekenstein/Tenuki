@@ -2,7 +2,7 @@
 
 namespace Tenuki.Server;
 
-public sealed class ConnectionPresenceRefresher(
+internal sealed class ConnectionPresenceRefresher(
     ConnectionRegistry connectionRegistry,
     IConnectionPresence connectionPresence
 )

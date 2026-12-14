@@ -29,6 +29,21 @@ public sealed class GameLobbyClient(HttpClient httpClient)
         return httpClient.SendAsync(request, cancellationToken);
     }
 
+    public Task<HttpResponseMessage> DeleteGameLobbyAsync(
+        GameId gameId,
+        string? ownerToken,
+        CancellationToken cancellationToken
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var request = new HttpRequestMessage(HttpMethod.Delete, $"api/game-lobbies/{gameId}");
+        if (!string.IsNullOrWhiteSpace(ownerToken))
+        {
+            AddOwnerToken(request, ownerToken);
+        }
+        return httpClient.SendAsync(request, cancellationToken);
+    }
+
     public Task<HttpResponseMessage> PostChallengeAsync(
         GameId gameId,
         GameLobbySettings challenge,

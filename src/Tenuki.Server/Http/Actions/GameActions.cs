@@ -6,7 +6,7 @@ using Tenuki.Services.Application.Game;
 
 namespace Tenuki.Server.Http.Actions;
 
-public static class GameActions
+internal static class GameActions
 {
     public static async Task<
         Results<

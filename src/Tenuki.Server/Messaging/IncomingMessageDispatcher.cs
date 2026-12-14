@@ -4,7 +4,7 @@ using Tenuki.Protocol;
 
 namespace Tenuki.Server.Messaging;
 
-public sealed class IncomingMessageDispatcher(
+internal sealed class IncomingMessageDispatcher(
     IMessageBroadcaster<LobbyMessage> lobby,
     IMessageBroadcaster<GameMessage> games,
     IMessageBroadcaster<GameLobbyMessage> gameLobbies

@@ -2,7 +2,7 @@
 
 namespace Tenuki.Server.Http.Routes;
 
-public static class AllRoutes
+internal static class AllRoutes
 {
     public static void Register(IEndpointRouteBuilder routes)
     {

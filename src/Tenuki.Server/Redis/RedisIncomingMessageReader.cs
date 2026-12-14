@@ -6,7 +6,7 @@ using Tenuki.Server.Messaging;
 
 namespace Tenuki.Server.Redis;
 
-public sealed class RedisIncomingMessageReader(
+internal sealed class RedisIncomingMessageReader(
     IConnectionMultiplexer redis,
     IncomingMessageDispatcher dispatcher,
     RedisStreamSettings streamSettings,

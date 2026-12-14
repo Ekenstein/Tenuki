@@ -1,6 +1,6 @@
 ﻿using FsCheck;
 using FsCheck.Fluent;
-using Tenuki.Tests.Utils;
+using Tenuki.Tests.Utils.Generators.Commons;
 
 namespace Tenuki.Sgf.Tests;
 
@@ -58,7 +58,7 @@ public static class SgfArbitraries
     }
 
     private static readonly Arbitrary<string> ArbForPropertyIdentifier = Gen.NonEmptyListOf(
-            Generators.UppercaseChar
+            StringGenerators.UppercaseChar
         )
         .Select(charList => new string([.. charList]))
         .Let(gen => Arb.From(gen, ShrinkPropertyIdentifier));

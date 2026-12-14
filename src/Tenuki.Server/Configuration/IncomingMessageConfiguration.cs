@@ -5,7 +5,7 @@ using Tenuki.Server.Redis;
 
 namespace Tenuki.Server.Configuration;
 
-public static class IncomingMessageConfiguration
+internal static class IncomingMessageConfiguration
 {
     public static void AddIncomingMessaging(this IServiceCollection services)
     {

@@ -1,6 +1,6 @@
 ﻿namespace Tenuki.Services.Logic.Game;
 
-public static class GameLogicErrors
+internal static class GameLogicErrors
 {
     public static readonly Error InvalidBoardSize = new(
         nameof(InvalidBoardSize),

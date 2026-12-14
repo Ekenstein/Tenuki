@@ -17,7 +17,6 @@
     <ProjectReference Include="..\..\src\Tenuki.Server\Tenuki.Server.csproj" />
     <ProjectReference Include="..\..\src\Tenuki.Services.Application\Tenuki.Services.Application.csproj" />
     <ProjectReference Include="..\..\src\Tenuki.Services.Logic\Tenuki.Services.Logic.csproj" />
-    <ProjectReference Include="..\..\src\Tenuki.Sgf\Tenuki.Sgf.csproj" />
     <ProjectReference Include="..\..\src\Tenuki.Utils\Tenuki.Utils.csproj" />
   </ItemGroup>
 </Project>

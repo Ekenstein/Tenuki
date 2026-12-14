@@ -61,7 +61,7 @@ public sealed class PostAcceptChallengeTests(ServerFixture fixture) : IClassFixt
         using var response = await fixture.GameLobbies.PostAcceptChallengeAsync(
             game.Id,
             challenge.ChallengeId,
-            challenge.OwnerToken,
+            challenge.ChallengerToken,
             TestContext.Current.CancellationToken
         );
 

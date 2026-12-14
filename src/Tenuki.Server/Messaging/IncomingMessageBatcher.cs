@@ -2,7 +2,7 @@
 
 namespace Tenuki.Server.Messaging;
 
-public static class IncomingMessageBatcher
+internal static class IncomingMessageBatcher
 {
     public static IEnumerable<OutgoingMessage<TId>> Batch<TId>(
         this IEnumerable<MessageEnvelope<TId, IncomingMessage>> receivedMessages

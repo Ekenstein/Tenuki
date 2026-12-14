@@ -9,7 +9,7 @@ using Tenuki.Services.Application.Game;
 
 namespace Tenuki.Server.Redis;
 
-public sealed class RedisGameStore(
+internal sealed class RedisGameStore(
     IConnectionMultiplexer connection,
     RedisStreamSettings streamSettings,
     IOptions<JsonOptions> jsonOptions

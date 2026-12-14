@@ -2,4 +2,4 @@
 
 namespace Tenuki.Server.Http.Models;
 
-public sealed record PostGameChallengeResponse(ChallengeId ChallengeId, string OwnerToken);
+public sealed record PostGameChallengeResponse(ChallengeId ChallengeId, string ChallengerToken);

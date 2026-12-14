@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using FsCheck.Fluent;
 
-namespace Tenuki.Tests.Utils;
+namespace Tenuki.Tests.Utils.Generators.Commons;
 
 public static class Arbitraries
 {

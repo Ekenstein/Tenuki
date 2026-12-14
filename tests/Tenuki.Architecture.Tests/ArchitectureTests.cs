@@ -1,4 +1,5 @@
-﻿using ArchUnitNET.Fluent.Slices;
+﻿using ArchUnitNET.Domain;
+using ArchUnitNET.Fluent.Slices;
 using ArchUnitNET.xUnitV3;
 using Tenuki.Protocol;
 using Tenuki.Server.SignalR;
@@ -64,5 +65,78 @@ public sealed partial class ArchitectureTests
             .Should()
             .NotHaveNameMatching(@"^[^(]+Async\(.*\)$")
             .Check(ArchitectureFixture.Architecture);
+    }
+
+    [Fact]
+    public void Models_Should_Have_Minimum_Required_Accessibility()
+    {
+        var condition = new RequirePublicAccessibilityCondition(
+            architecture =>
+                TransportContractDiscovery.Discover(
+                    architecture,
+                    IsTransportMethod,
+                    IsTransportParameter,
+                    IsProductionType
+                ),
+            IsProductionType
+        );
+
+        Types()
+            .That()
+            .AreNot(typeof(Program))
+            .Should()
+            .FollowCustomCondition(condition)
+            .Check(ArchitectureFixture.Architecture);
+    }
+
+    private static bool IsProductionType(IType type)
+    {
+        if (type.Assembly.Name.Contains(".Tests"))
+        {
+            return false;
+        }
+
+        return type.Assembly.Name.StartsWith("Tenuki.", StringComparison.Ordinal);
+    }
+
+    private static bool IsTransportParameter(IType type) =>
+        !type.Namespace.FullName.StartsWith(
+            "Tenuki.Services.Application",
+            StringComparison.Ordinal
+        );
+
+    private static bool IsTransportMethod(MethodMember method)
+    {
+        if (method.Visibility != Visibility.Public)
+        {
+            return false;
+        }
+
+        if (method.MethodForm == MethodForm.Constructor)
+        {
+            return false;
+        }
+
+        if (method.DeclaringType.FullName == typeof(ITenukiClient).FullName)
+        {
+            return true;
+        }
+
+        if (method.DeclaringType.FullName == typeof(TenukiHub).FullName)
+        {
+            return !method.Name.StartsWith(
+                    $"{nameof(TenukiHub.OnConnectedAsync)}(",
+                    StringComparison.Ordinal
+                )
+                && !method.Name.StartsWith(
+                    $"{nameof(TenukiHub.OnDisconnectedAsync)}(",
+                    StringComparison.Ordinal
+                );
+        }
+
+        return method.DeclaringType.Namespace.FullName.StartsWith(
+            "Tenuki.Server.Http.Actions",
+            StringComparison.Ordinal
+        );
     }
 }

@@ -2,7 +2,7 @@
 
 namespace Tenuki.Server.Http.Routes;
 
-public static class GameLobbyRoutes
+internal static class GameLobbyRoutes
 {
     public static void Register(IEndpointRouteBuilder routes)
     {
@@ -12,6 +12,7 @@ public static class GameLobbyRoutes
         group
             .MapGet("{gameId}", GameLobbyActions.GetGameLobbyAsync)
             .WithName(Endpoints.GetGameLobby);
+        group.MapDelete("{gameId}", GameLobbyActions.DeleteGameLobbyAsync);
         group.MapPost("{gameId}/challenge", GameLobbyActions.PostChallengeAsync);
         group.MapDelete("{gameId}/challenge/{challengeId}", GameLobbyActions.DeleteChallengeAsync);
         group.MapPost(

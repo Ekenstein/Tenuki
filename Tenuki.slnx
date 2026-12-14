@@ -15,7 +15,6 @@
       Path="src/Tenuki.Services.Application/Tenuki.Services.Application.csproj"
       Id="ff974646-6a44-439b-a4cd-99f7cf669443"
     />
-    <Project Path="src/Tenuki.Sgf/Tenuki.Sgf.csproj" Id="cef1f824-2a38-48ec-baa0-8d5d1dcb9af5" />
     <Project
       Path="src/Tenuki.Utils/Tenuki.Utils.csproj"
       Id="18058a7f-3dd6-41d6-9663-7367f685d67e"
@@ -33,10 +32,6 @@
     <Project
       Path="tests/Tenuki.Services.Tests/Tenuki.Services.Tests.csproj"
       Id="40cbe3b5-2c51-4eab-bee3-1937c7684d9e"
-    />
-    <Project
-      Path="tests/Tenuki.Sgf.Tests/Tenuki.Sgf.Tests.csproj"
-      Id="1f8bbbda-b296-4b71-9cc4-eda244ea12b1"
     />
     <Project
       Path="tests/Tenuki.Tests.Utils/Tenuki.Tests.Utils.csproj"

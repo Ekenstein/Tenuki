@@ -19,7 +19,7 @@ public sealed class IncomingMessageBatcherTests
     }
 
     [Property]
-    public bool Every_Source_Id_Is_Represented_Exactly_Once(
+    internal bool Every_Source_Id_Is_Represented_Exactly_Once(
         MessageEnvelope<Guid, IncomingMessage>[] items
     )
     {
@@ -31,7 +31,7 @@ public sealed class IncomingMessageBatcherTests
     }
 
     [Property]
-    public void Batch_Is_Deterministic(MessageEnvelope<Guid, IncomingMessage>[] items)
+    internal void Batch_Is_Deterministic(MessageEnvelope<Guid, IncomingMessage>[] items)
     {
         var result1 = items.Batch().ToArray();
         var result2 = items.Batch().ToArray();
@@ -39,7 +39,7 @@ public sealed class IncomingMessageBatcherTests
     }
 
     [Property]
-    public bool Batches_Only_Contain_Messages_Of_The_Same_Type(
+    internal bool Batches_Only_Contain_Messages_Of_The_Same_Type(
         MessageEnvelope<Guid, IncomingMessage>[] items
     )
     {
@@ -54,7 +54,7 @@ public sealed class IncomingMessageBatcherTests
     }
 
     [Property]
-    public bool OutgoingMessage_Type_Represents_The_Incoming_Message_Type(
+    internal bool OutgoingMessage_Type_Represents_The_Incoming_Message_Type(
         MessageEnvelope<Guid, IncomingMessage>[] items
     )
     {
@@ -92,7 +92,7 @@ public sealed class IncomingMessageBatcherTests
     }
 
     [Property]
-    public bool CommandsCommitted_Accurately_Represents_Its_Source_Messages(
+    internal bool CommandsCommitted_Accurately_Represents_Its_Source_Messages(
         MessageEnvelope<Guid, IncomingMessage.GameChanged>[] items
     )
     {
@@ -127,7 +127,7 @@ public sealed class IncomingMessageBatcherTests
     }
 
     [Property]
-    public void GameLobby_Changes_Produce_One_Message_Per_GameId(
+    internal void GameLobby_Changes_Produce_One_Message_Per_GameId(
         MessageEnvelope<Guid, IncomingMessage.GameLobbyChanged>[] items
     )
     {
@@ -149,7 +149,7 @@ public sealed class IncomingMessageBatcherTests
     }
 
     [Property]
-    public void GameLobby_Changes_Are_Coalesced_To_Latest_Revision(
+    internal void GameLobby_Changes_Are_Coalesced_To_Latest_Revision(
         MessageEnvelope<Guid, IncomingMessage.GameLobbyChanged>[] items
     )
     {
@@ -180,7 +180,7 @@ public sealed class IncomingMessageBatcherTests
     }
 
     [Property]
-    public void GameLobby_Descriptions_Are_Coalesced_To_Latest_Revision(
+    internal void GameLobby_Descriptions_Are_Coalesced_To_Latest_Revision(
         MessageEnvelope<Guid, IncomingMessage.GameLobbyDescriptionChanged>[] items
     )
     {
@@ -206,7 +206,7 @@ public sealed class IncomingMessageBatcherTests
     }
 
     [Property]
-    public void GameLobby_Description_Changes_Produce_A_Single_Lobby_Message(
+    internal void GameLobby_Description_Changes_Produce_A_Single_Lobby_Message(
         MessageEnvelope<Guid, IncomingMessage.GameLobbyDescriptionChanged>[] items
     )
     {
@@ -232,7 +232,7 @@ public sealed class IncomingMessageBatcherTests
     }
 
     [Property]
-    public void Batches_Do_Not_Cross_Message_Type_Boundaries(
+    internal void Batches_Do_Not_Cross_Message_Type_Boundaries(
         MessageEnvelope<Guid, IncomingMessage>[] items
     )
     {
@@ -263,7 +263,9 @@ public sealed class IncomingMessageBatcherTests
     }
 
     [Property]
-    public void Batches_Preserve_Message_Type_Order(MessageEnvelope<Guid, IncomingMessage>[] items)
+    internal void Batches_Preserve_Message_Type_Order(
+        MessageEnvelope<Guid, IncomingMessage>[] items
+    )
     {
         var incomingById = items.ToDictionary(x => x.Id);
 
@@ -279,7 +281,7 @@ public sealed class IncomingMessageBatcherTests
     }
 
     [Property]
-    public void Consecutive_Game_Changes_Are_Merged_Into_A_Single_Batch(
+    internal void Consecutive_Game_Changes_Are_Merged_Into_A_Single_Batch(
         ImmutableList<IncomingMessage.GameChanged> changes
     )
     {

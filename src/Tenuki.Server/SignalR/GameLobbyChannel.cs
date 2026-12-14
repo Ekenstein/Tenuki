@@ -5,7 +5,7 @@ using Tenuki.Server.Messaging;
 
 namespace Tenuki.Server.SignalR;
 
-public sealed class GameLobbyChannel(IHubContext<TenukiHub, ITenukiClient> hubContext)
+internal sealed class GameLobbyChannel(IHubContext<TenukiHub, ITenukiClient> hubContext)
     : IMessageBroadcaster<GameLobbyMessage>
 {
     private static string GroupName(GameId gameId) => $"tenuki:game-lobby:{gameId}";

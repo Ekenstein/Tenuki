@@ -6,7 +6,7 @@ using Tenuki.Services.Application.Game;
 
 namespace Tenuki.Server.Configuration;
 
-public static class PresenceConfiguration
+internal static class PresenceConfiguration
 {
     public static void AddPresence(this IServiceCollection services)
     {

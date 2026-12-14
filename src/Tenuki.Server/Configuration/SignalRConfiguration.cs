@@ -4,7 +4,7 @@ using Tenuki.Server.SignalR;
 
 namespace Tenuki.Server.Configuration;
 
-public static class SignalRConfiguration
+internal static class SignalRConfiguration
 {
     public static void AddTenukiSignalR(
         this IServiceCollection services,

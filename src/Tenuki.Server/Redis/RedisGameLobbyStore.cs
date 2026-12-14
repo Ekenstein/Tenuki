@@ -8,7 +8,7 @@ using Tenuki.Services.Application.GameLobby;
 
 namespace Tenuki.Server.Redis;
 
-public sealed class RedisGameLobbyStore(
+internal sealed class RedisGameLobbyStore(
     IConnectionMultiplexer redis,
     RedisStreamSettings streamSettings,
     IOptions<JsonOptions> jsonOptions
@@ -103,13 +103,8 @@ public sealed class RedisGameLobbyStore(
         cancellationToken.ThrowIfCancellationRequested();
         var key = RedisConstants.GameLobbyKey(lobby.State.GameId);
         var keyExist = Condition.KeyExists(key);
-        var revisionEqualsExpectedRevision = Condition.HashEqual(
-            key,
-            RedisGameLobbyEntry.RevisionEntryName,
-            expectedRevision
-        );
         transaction.AddCondition(keyExist);
-        transaction.AddCondition(revisionEqualsExpectedRevision);
+        HasExpectedRevision(transaction, key, expectedRevision);
 
         return Task.WhenAll(
             transaction.QueueAsync(
@@ -164,5 +159,44 @@ public sealed class RedisGameLobbyStore(
         }
 
         return false;
+    }
+
+    public async Task<bool> RemoveAsync(
+        GameId gameId,
+        long expectedRevision,
+        CancellationToken cancellationToken
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var db = redis.GetDatabase();
+        var transaction = db.CreateTransaction();
+        var gameKey = RedisConstants.GameLobbyKey(gameId);
+
+        HasExpectedRevision(transaction, gameKey, expectedRevision);
+
+        var removeGameLobby = transaction.KeyDeleteAsync(gameKey).WaitAsync(cancellationToken);
+
+        if (await transaction.ExecuteAsync().WaitAsync(cancellationToken))
+        {
+            await removeGameLobby.WaitAsync(cancellationToken);
+            return true;
+        }
+
+        return false;
+    }
+
+    private static void HasExpectedRevision(
+        ITransaction transaction,
+        RedisKey gameKey,
+        long expectedRevision
+    )
+    {
+        var revisionEqualsExpectedRevision = Condition.HashEqual(
+            gameKey,
+            RedisGameLobbyEntry.RevisionEntryName,
+            expectedRevision
+        );
+
+        transaction.AddCondition(revisionEqualsExpectedRevision);
     }
 }

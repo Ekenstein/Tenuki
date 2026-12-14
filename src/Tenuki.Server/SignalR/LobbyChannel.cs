@@ -4,7 +4,7 @@ using Tenuki.Server.Messaging;
 
 namespace Tenuki.Server.SignalR;
 
-public sealed class LobbyChannel(IHubContext<TenukiHub, ITenukiClient> hubContext)
+internal sealed class LobbyChannel(IHubContext<TenukiHub, ITenukiClient> hubContext)
     : IMessageBroadcaster<LobbyMessage>
 {
     private const string GroupName = "tenuki:lobby";

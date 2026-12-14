@@ -75,7 +75,7 @@ public sealed class GameLobbyLogicTests
     )
     {
         var (lobby, challenge) = lobbyAndChallenge;
-        var result = GameLobbyLogic.AcceptChallenge(lobby, challenge.Id);
+        var result = GameLobbyLogic.AcceptChallenge(lobby, challenge.Id, PlayerColor.Black);
         return !result.IsSuccess && result.Errors.Contains(GameLobbyLogicErrors.ChallengeNotFound);
     }
 
@@ -85,7 +85,7 @@ public sealed class GameLobbyLogicTests
     )
     {
         var (lobby, challenge) = lobbyAndChallenge;
-        var result = GameLobbyLogic.AcceptChallenge(lobby, challenge.Id);
+        var result = GameLobbyLogic.AcceptChallenge(lobby, challenge.Id, PlayerColor.Black);
         return result.TryGetValue(out var updatedLobby)
             && updatedLobby.AcceptedChallengeId == challenge.Id
             && updatedLobby.GameId == lobby.GameId
@@ -118,7 +118,7 @@ public sealed class GameLobbyLogicTests
         GameChallenge challenge
     )
     {
-        var result = GameLobbyLogic.AcceptChallenge(lobby, challenge.Id);
+        var result = GameLobbyLogic.AcceptChallenge(lobby, challenge.Id, PlayerColor.Black);
         return !result.IsSuccess && result.Errors.Contains(GameLobbyLogicErrors.GameAlreadyStarted);
     }
 }

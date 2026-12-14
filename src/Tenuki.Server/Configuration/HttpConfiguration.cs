@@ -1,6 +1,6 @@
 ﻿namespace Tenuki.Server.Configuration;
 
-public static class HttpConfiguration
+internal static class HttpConfiguration
 {
     public static void AddTenukiHttp(this IServiceCollection services)
     {

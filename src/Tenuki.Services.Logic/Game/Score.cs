@@ -2,4 +2,4 @@
 
 namespace Tenuki.Services.Logic.Game;
 
-public sealed record Score(PlayerColor Color, double Points);
+internal sealed record Score(PlayerColor Color, double Points);

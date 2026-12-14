@@ -35,7 +35,7 @@ public sealed class IncomingMessageDispatcherTests
     }
 
     [Property(Arbitrary = [typeof(Generators)])]
-    public async Task SourceIds_Are_Yielded_Only_After_Broadcast_Completes(
+    internal async Task SourceIds_Are_Yielded_Only_After_Broadcast_Completes(
         MessageEnvelope<Guid, IncomingMessage> message
     )
     {

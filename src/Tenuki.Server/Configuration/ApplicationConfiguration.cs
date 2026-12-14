@@ -2,9 +2,9 @@
 using Tenuki.Services.Application.Game;
 using Tenuki.Services.Application.GameLobby;
 
-namespace Tenuki.Server;
+namespace Tenuki.Server.Configuration;
 
-public static class ApplicationConfiguration
+internal static class ApplicationConfiguration
 {
     public static void AddTenukiApplication(this IServiceCollection services)
     {

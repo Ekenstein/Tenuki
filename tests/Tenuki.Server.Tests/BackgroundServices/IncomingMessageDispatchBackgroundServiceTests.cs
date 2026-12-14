@@ -114,12 +114,12 @@ public sealed class IncomingMessageDispatchBackgroundServiceTests
 
     private static async Task<GameLobbyDescription> StartGameLobbyAsync(ServerFixture fixture)
     {
-        var gameState = await fixture
+        var game = await fixture
             .CreateGameAsync(GameLobbySettings.Default, TestContext.Current.CancellationToken)
             .AssertNoFailureAsync(TestContext.Current.CancellationToken);
 
         var gameLobby = await fixture.GetGameLobbyAsync(
-            gameState.Id,
+            game.State.Id,
             TestContext.Current.CancellationToken
         );
 

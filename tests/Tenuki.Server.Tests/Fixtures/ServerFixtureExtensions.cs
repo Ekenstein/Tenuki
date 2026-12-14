@@ -12,7 +12,7 @@ public static class ServerFixtureExtensions
 {
     extension(ServerFixture fixture)
     {
-        public async Task<Result<GameState>> CreateGameAsync(
+        public async Task<Result<CreatedGame>> CreateGameAsync(
             GameLobbySettings settings,
             CancellationToken cancellationToken
         )
@@ -41,8 +41,28 @@ public static class ServerFixtureExtensions
                 cancellationToken
             );
 
-            return new Success<GameState>(
-                await fixture.GetGameAsync(lobbyState.Id, cancellationToken)
+            var startedLobby = Assert.IsType<GameLobbyState.Started>(
+                await fixture.GetGameLobbyAsync(lobbyState.Id, cancellationToken)
+            );
+            var game = await fixture.GetGameAsync(lobbyState.Id, cancellationToken);
+
+            var (blackToken, whiteToken) = startedLobby.OwnerColor switch
+            {
+                PlayerColor.Black => (lobbyState.OwnerToken, challengeState.ChallengerToken),
+                PlayerColor.White => (challengeState.ChallengerToken, lobbyState.OwnerToken),
+                _ => throw new InvalidOperationException(
+                    "Failed to resolve owner color of the started game"
+                ),
+            };
+
+            return new Success<CreatedGame>(
+                new(
+                    State: game,
+                    OwnerToken: lobbyState.OwnerToken,
+                    ChallengerToken: challengeState.ChallengerToken,
+                    BlackToken: blackToken,
+                    WhiteToken: whiteToken
+                )
             );
         }
 

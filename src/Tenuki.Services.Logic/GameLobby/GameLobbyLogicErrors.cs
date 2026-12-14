@@ -1,6 +1,6 @@
 ﻿namespace Tenuki.Services.Logic.GameLobby;
 
-public static class GameLobbyLogicErrors
+internal static class GameLobbyLogicErrors
 {
     public static readonly Error GameAlreadyStarted = new(
         nameof(GameAlreadyStarted),

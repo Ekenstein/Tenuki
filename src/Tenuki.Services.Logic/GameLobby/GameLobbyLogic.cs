@@ -87,17 +87,19 @@ public static class GameLobbyLogic
 
     public static Result<GameLobbyState.Started> AcceptChallenge(
         GameLobbyState state,
-        ChallengeId challengeId
+        ChallengeId challengeId,
+        PlayerColor randomColor
     ) =>
         state switch
         {
-            GameLobbyState.Waiting waiting => AcceptChallenge(waiting, challengeId),
+            GameLobbyState.Waiting waiting => AcceptChallenge(waiting, challengeId, randomColor),
             GameLobbyState.Started => new Failure([GameLobbyLogicErrors.GameAlreadyStarted]),
         };
 
     private static Result<GameLobbyState.Started> AcceptChallenge(
         GameLobbyState.Waiting state,
-        ChallengeId challengeId
+        ChallengeId challengeId,
+        PlayerColor randomColor
     )
     {
         var challenge = state.Challenges.SingleOrDefault(x => x.Id == challengeId);
@@ -106,13 +108,28 @@ public static class GameLobbyLogic
             return new Failure([GameLobbyLogicErrors.ChallengeNotFound]);
         }
 
+        var ownerColor = ResolveOwnerColor(challenge.ProposedSettings.ColorPreference, randomColor);
+
         return Result.Success(
             new GameLobbyState.Started(
                 state.GameId,
                 challenge.ProposedSettings,
                 challengeId,
+                ownerColor,
                 state.Revision + 1
             )
         );
     }
+
+    private static PlayerColor ResolveOwnerColor(
+        ColorPreference colorPreference,
+        PlayerColor randomColor
+    ) =>
+        colorPreference switch
+        {
+            ColorPreference.OwnerTakesBlack => PlayerColor.Black,
+            ColorPreference.OwnerTakesWhite => PlayerColor.White,
+            ColorPreference.Random => randomColor,
+            _ => throw new ArgumentOutOfRangeException(nameof(colorPreference)),
+        };
 }

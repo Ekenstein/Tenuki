@@ -13,6 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Tenuki.Services.Application\Tenuki.Services.Application.csproj" />
+    <ProjectReference Include="..\Tenuki.Tests.Utils\Tenuki.Tests.Utils.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Application\" />

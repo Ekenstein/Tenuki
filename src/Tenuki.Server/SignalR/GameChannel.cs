@@ -6,7 +6,7 @@ using Tenuki.Services.Application.Game;
 
 namespace Tenuki.Server.SignalR;
 
-public sealed class GameChannel(
+internal sealed class GameChannel(
     IHubContext<TenukiHub, ITenukiClient> hubContext,
     IGamePresence presence
 ) : IMessageBroadcaster<GameMessage>

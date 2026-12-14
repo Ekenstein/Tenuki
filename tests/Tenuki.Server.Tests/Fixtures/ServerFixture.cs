@@ -50,11 +50,11 @@ public sealed class ServerFixture : IAsyncDisposable
         return new TenukiClient(connection);
     }
 
-    public Task WaitForBackgroundServiceToStartAsync<T>(CancellationToken cancellationToken)
+    internal Task WaitForBackgroundServiceToStartAsync<T>(CancellationToken cancellationToken)
         where T : TimedBackgroundService =>
         GetTimedBackgroundService<T>().WaitForTimerToStartAsync(cancellationToken);
 
-    public async Task AdvanceBackgroundServiceAsync<T>(
+    internal async Task AdvanceBackgroundServiceAsync<T>(
         long tick,
         CancellationToken cancellationToken
     )

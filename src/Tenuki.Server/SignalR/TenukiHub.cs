@@ -4,7 +4,7 @@ using Tenuki.Protocol;
 
 namespace Tenuki.Server.SignalR;
 
-public sealed class TenukiHub(
+internal sealed class TenukiHub(
     ConnectionRegistry connectionRegistry,
     GameChannel gameChannel,
     LobbyChannel lobbyChannel,

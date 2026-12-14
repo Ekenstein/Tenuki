@@ -4,7 +4,7 @@ using Tenuki.Services.Application;
 
 namespace Tenuki.Server;
 
-public sealed class ConnectionRegistry(IConnectionPresence presence)
+internal sealed class ConnectionRegistry(IConnectionPresence presence)
 {
     private readonly ConcurrentDictionary<string, string> _connections = new();
 

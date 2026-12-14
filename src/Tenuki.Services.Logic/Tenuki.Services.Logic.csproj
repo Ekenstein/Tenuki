@@ -1,6 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="Tenuki.Server.Tests" />
     <InternalsVisibleTo Include="Tenuki.Services.Tests" />
+    <InternalsVisibleTo Include="Tenuki.Tests.Utils" />
   </ItemGroup>
 
   <ItemGroup>

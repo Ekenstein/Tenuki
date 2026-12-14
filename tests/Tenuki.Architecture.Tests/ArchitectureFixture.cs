@@ -11,7 +11,6 @@ public static class ArchitectureFixture
             System.Reflection.Assembly.Load("Tenuki.Server"),
             System.Reflection.Assembly.Load("Tenuki.Services.Application"),
             System.Reflection.Assembly.Load("Tenuki.Services.Logic"),
-            System.Reflection.Assembly.Load("Tenuki.Sgf"),
             System.Reflection.Assembly.Load("Tenuki.Utils")
         )
         .Build();

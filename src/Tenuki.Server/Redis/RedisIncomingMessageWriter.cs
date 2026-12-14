@@ -4,7 +4,7 @@ using Tenuki.Server.Messaging;
 
 namespace Tenuki.Server.Redis;
 
-public static class RedisIncomingMessageWriter
+internal static class RedisIncomingMessageWriter
 {
     public static Task<RedisValue> QueueAsync(
         this IDatabase database,

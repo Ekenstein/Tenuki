@@ -2,7 +2,7 @@
 
 namespace Tenuki.Server.BackgroundServices;
 
-public abstract class TimedBackgroundService(
+internal abstract class TimedBackgroundService(
     TimedBackgroundServiceOptions options,
     TimeProvider timeProvider
 ) : BackgroundService

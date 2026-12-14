@@ -1,6 +1,6 @@
 ﻿namespace Tenuki.Server.Options;
 
-public sealed record ConnectionPresenceOptions
+internal sealed record ConnectionPresenceOptions
 {
     public TimedBackgroundServiceOptions BackgroundService { get; init; } =
         new() { DelayInMs = 1000L };

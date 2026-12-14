@@ -17,6 +17,7 @@ public closed record GameLobbyState(GameId GameId, GameLobbySettings Settings, l
         GameId GameId,
         GameLobbySettings Settings,
         ChallengeId AcceptedChallengeId,
+        PlayerColor OwnerColor,
         long Revision
     ) : GameLobbyState(GameId, Settings, Revision);
 }

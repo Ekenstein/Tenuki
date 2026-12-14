@@ -1,12 +1,12 @@
 ﻿namespace Tenuki.Server.Redis;
 
-public static class RedisErrors
+internal static class RedisErrors
 {
-    public static readonly Error NoMessageEntry = new(
+    internal static readonly Error NoMessageEntry = new(
         nameof(NoMessageEntry),
         "There was no message entry in the notification."
     );
-    public static readonly Error InvalidMessageFormat = new(
+    internal static readonly Error InvalidMessageFormat = new(
         nameof(InvalidMessageFormat),
         "The message was in an invalid format and could not be deserialized."
     );

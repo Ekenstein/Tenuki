@@ -4,7 +4,7 @@ using Tenuki.Server.Messaging;
 
 namespace Tenuki.Server.Redis;
 
-public sealed record IncomingMessageEnvelope(IncomingMessage Message)
+internal sealed record IncomingMessageEnvelope(IncomingMessage Message)
 {
     private static readonly RedisValue MessageEntryName = "message";
 

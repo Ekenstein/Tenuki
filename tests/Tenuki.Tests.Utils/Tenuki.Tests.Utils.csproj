@@ -3,6 +3,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Tenuki.Protocol\Tenuki.Protocol.csproj" />
+    <ProjectReference Include="..\..\src\Tenuki.Services.Logic\Tenuki.Services.Logic.csproj" />
     <ProjectReference Include="..\..\src\Tenuki.Utils\Tenuki.Utils.csproj" />
   </ItemGroup>
   <ItemGroup>
@@ -12,5 +14,8 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="FsCheck" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Arbitraries\" />
   </ItemGroup>
 </Project>

@@ -3,7 +3,7 @@ using StackExchange.Redis;
 
 namespace Tenuki.Server.Configuration;
 
-public static class RedisConfiguration
+internal static class RedisConfiguration
 {
     public static void AddRedis(this IServiceCollection services)
     {

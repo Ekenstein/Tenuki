@@ -7,7 +7,7 @@ using Tenuki.Services.Application.GameLobby;
 
 namespace Tenuki.Server.Http.Actions;
 
-public static class GameLobbyActions
+internal static class GameLobbyActions
 {
     public static async Task<
         Results<CreatedAtRoute<PostGameLobbyResponse>, BadRequest<ImmutableList<Error>>, Conflict>
@@ -28,6 +28,45 @@ public static class GameLobbyActions
             ),
             CreateGameLobbyOutcome.Conflict => TypedResults.Conflict(),
             CreateGameLobbyOutcome.Failure failure => TypedResults.BadRequest(failure.Errors),
+        };
+    }
+
+    public static async Task<
+        Results<
+            NoContent,
+            NotFound<GameId>,
+            UnauthorizedHttpResult,
+            Conflict,
+            BadRequest<ImmutableList<Error>>,
+            StatusCodeHttpResult
+        >
+    > DeleteGameLobbyAsync(
+        GameId gameId,
+        OwnershipCredentials? credentials,
+        GameLobbyService service,
+        CancellationToken cancellationToken
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (credentials == null)
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        var outcome = await service.RemoveGameLobbyAsync(
+            gameId,
+            credentials.Token,
+            cancellationToken
+        );
+        return outcome switch
+        {
+            RemoveGameLobbyOutcome.Success => TypedResults.NoContent(),
+            RemoveGameLobbyOutcome.NotFound notFound => TypedResults.NotFound(notFound.GameId),
+            RemoveGameLobbyOutcome.Forbidden => TypedResults.StatusCode(
+                StatusCodes.Status403Forbidden
+            ),
+            RemoveGameLobbyOutcome.RevisionMismatch => TypedResults.Conflict(),
+            RemoveGameLobbyOutcome.Failure failure => TypedResults.BadRequest(failure.Errors),
         };
     }
 

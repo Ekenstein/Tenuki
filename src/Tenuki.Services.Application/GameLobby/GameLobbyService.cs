@@ -33,6 +33,36 @@ public sealed class GameLobbyService(
             : new CreateGameLobbyOutcome.Created(gameId, ownerToken);
     }
 
+    public async Task<RemoveGameLobbyOutcome> RemoveGameLobbyAsync(
+        GameId gameId,
+        SecretToken ownerToken,
+        CancellationToken cancellationToken
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var lobby = await store.GetAsync(gameId, cancellationToken);
+        if (lobby == null)
+        {
+            return new RemoveGameLobbyOutcome.NotFound(gameId);
+        }
+
+        if (!lobby.Ownership.IsOwner(ownerToken))
+        {
+            return new RemoveGameLobbyOutcome.Forbidden();
+        }
+
+        if (lobby.State is not GameLobbyState.Waiting)
+        {
+            return new RemoveGameLobbyOutcome.Failure([
+                GameLobbyServiceErrors.CanNotRemoveStartedGame,
+            ]);
+        }
+
+        return !await store.RemoveAsync(gameId, lobby.State.Revision, cancellationToken)
+            ? new RemoveGameLobbyOutcome.RevisionMismatch()
+            : new RemoveGameLobbyOutcome.Success();
+    }
+
     public async Task<GameLobbyState?> GetGameLobbyAsync(
         GameId gameId,
         CancellationToken cancellationToken
@@ -138,7 +168,9 @@ public sealed class GameLobbyService(
             return new AcceptChallengeOutcome.Forbidden();
         }
 
-        var accepted = GameLobbyLogic.AcceptChallenge(lobby.State, challengeId);
+        var randomColor = random.Next(2) == 0 ? PlayerColor.Black : PlayerColor.White;
+
+        var accepted = GameLobbyLogic.AcceptChallenge(lobby.State, challengeId, randomColor);
         if (!accepted.TryGetValue(out var started))
         {
             return new AcceptChallengeOutcome.Failure(accepted.Errors);
@@ -155,7 +187,7 @@ public sealed class GameLobbyService(
             Ownership = lobby.Ownership.ClearChallengers(),
         };
         var gameOwnership = CreateGameOwnership(
-            started.Settings.ColorPreference,
+            started.OwnerColor,
             lobby.Ownership.Owner,
             challengerTokenHash
         );
@@ -168,27 +200,18 @@ public sealed class GameLobbyService(
         );
     }
 
-    private GameOwnership CreateGameOwnership(
-        ColorPreference colorPreference,
+    private static GameOwnership CreateGameOwnership(
+        PlayerColor ownerColor,
         SecretTokenHash ownerTokenHash,
         SecretTokenHash challengerTokenHash
     ) =>
-        colorPreference switch
+        ownerColor switch
         {
-            ColorPreference.OwnerTakesBlack => new GameOwnership(
-                ownerTokenHash,
-                challengerTokenHash
-            ),
-            ColorPreference.OwnerTakesWhite => new GameOwnership(
-                challengerTokenHash,
-                ownerTokenHash
-            ),
-            ColorPreference.Random => random.Next(2) == 0
-                ? new GameOwnership(ownerTokenHash, challengerTokenHash)
-                : new GameOwnership(challengerTokenHash, ownerTokenHash),
+            PlayerColor.Black => new(ownerTokenHash, challengerTokenHash),
+            PlayerColor.White => new(challengerTokenHash, ownerTokenHash),
             _ => throw new ArgumentOutOfRangeException(
-                nameof(colorPreference),
-                $"Could not recognize the color preference '{colorPreference}'"
+                nameof(ownerColor),
+                $"Could not recognize the owner color '{ownerColor}'"
             ),
         };
 
