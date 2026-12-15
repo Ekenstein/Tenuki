@@ -98,7 +98,10 @@ public sealed class DeleteGameLobbyTests(ServerFixture fixture) : IClassFixture<
         );
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var errors = await response.GetErrorsAsync(TestContext.Current.CancellationToken);
+        var errors = await response.GetErrorsAsync(
+            fixture.JsonOptions,
+            TestContext.Current.CancellationToken
+        );
         Assert.Contains(GameLobbyServiceErrors.CanNotRemoveStartedGame, errors);
 
         var actualGameLobby = await fixture.GetGameLobbyAsync(

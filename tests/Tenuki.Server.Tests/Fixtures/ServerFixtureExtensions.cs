@@ -74,7 +74,10 @@ public static class ServerFixtureExtensions
             cancellationToken.ThrowIfCancellationRequested();
             using var response = await fixture.GameLobbies.GetGameLobbyAsync(id, cancellationToken);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            return await response.Content.AssertJsonContentAsync<GameLobbyState>(cancellationToken);
+            return await response.Content.AssertJsonContentAsync<GameLobbyState>(
+                fixture.JsonOptions,
+                cancellationToken
+            );
         }
 
         public async Task PostAcceptChallengeAsync(
@@ -111,6 +114,7 @@ public static class ServerFixtureExtensions
             if (response.StatusCode == HttpStatusCode.BadRequest)
             {
                 var errors = await response.Content.AssertJsonContentAsync<ImmutableList<Error>>(
+                    fixture.JsonOptions,
                     cancellationToken
                 );
                 return new Failure(errors);
@@ -120,6 +124,7 @@ public static class ServerFixtureExtensions
             {
                 var challengeResponse =
                     await response.Content.AssertJsonContentAsync<PostGameChallengeResponse>(
+                        fixture.JsonOptions,
                         cancellationToken
                     );
                 return new Success<PostGameChallengeResponse>(challengeResponse);
@@ -144,6 +149,7 @@ public static class ServerFixtureExtensions
             if (response.StatusCode == HttpStatusCode.BadRequest)
             {
                 var errors = await response.Content.AssertJsonContentAsync<ImmutableList<Error>>(
+                    fixture.JsonOptions,
                     cancellationToken
                 );
                 return new Failure(errors);
@@ -153,6 +159,7 @@ public static class ServerFixtureExtensions
             {
                 var lobbyResponse =
                     await response.Content.AssertJsonContentAsync<PostGameLobbyResponse>(
+                        fixture.JsonOptions,
                         cancellationToken
                     );
                 return new Success<PostGameLobbyResponse>(lobbyResponse);
@@ -179,6 +186,7 @@ public static class ServerFixtureExtensions
             {
                 var commandResponse =
                     await response.Content.AssertJsonContentAsync<PostGameCommandResponse>(
+                        fixture.JsonOptions,
                         cancellationToken
                     );
                 return new Success<PostGameCommandResponse>(commandResponse);
@@ -187,6 +195,7 @@ public static class ServerFixtureExtensions
             if (response.StatusCode == HttpStatusCode.BadRequest)
             {
                 var errors = await response.Content.AssertJsonContentAsync<ImmutableList<Error>>(
+                    fixture.JsonOptions,
                     cancellationToken
                 );
                 return new Failure(errors);
@@ -206,7 +215,10 @@ public static class ServerFixtureExtensions
             using var response = await fixture.Games.GetGameAsync(gameId, cancellationToken);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-            return await response.Content.AssertJsonContentAsync<GameState>(cancellationToken);
+            return await response.Content.AssertJsonContentAsync<GameState>(
+                fixture.JsonOptions,
+                cancellationToken
+            );
         }
 
         public async Task<GetGamesResponse> GetLiveGamesAsync(CancellationToken cancellationToken)
@@ -215,6 +227,7 @@ public static class ServerFixtureExtensions
             using var response = await fixture.Games.GetLiveGamesAsync(cancellationToken);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             return await response.Content.AssertJsonContentAsync<GetGamesResponse>(
+                fixture.JsonOptions,
                 cancellationToken
             );
         }

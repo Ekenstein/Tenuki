@@ -1,6 +1,7 @@
 ﻿using ArchUnitNET.Domain;
 using ArchUnitNET.Fluent.Slices;
 using ArchUnitNET.xUnitV3;
+using Mono.Cecil.Cil;
 using Tenuki.Protocol;
 using Tenuki.Server.SignalR;
 using Xunit;
@@ -75,7 +76,6 @@ public sealed partial class ArchitectureTests
                 TransportContractDiscovery.Discover(
                     architecture,
                     IsTransportMethod,
-                    IsTransportParameter,
                     IsProductionType
                 ),
             IsProductionType
@@ -84,6 +84,32 @@ public sealed partial class ArchitectureTests
         Types()
             .That()
             .AreNot(typeof(Program))
+            .Should()
+            .FollowCustomCondition(condition)
+            .Check(ArchitectureFixture.Architecture);
+    }
+
+    [Fact]
+    public void Shared_Types_Should_Only_Be_Shared_When_Necessary()
+    {
+        var condition = new MinimumRequiredSharingCondition(
+            architecture =>
+                TransportContractDiscovery.Discover(
+                    architecture,
+                    IsTransportMethod,
+                    IsProductionType
+                ),
+            IsProductionType
+        );
+
+        Types()
+            .That()
+            .AreNot(typeof(ObjectExtensions)) // General utility.
+            .And()
+            .ResideInAssembly(
+                ArchitectureFixture.CommonsAssembly,
+                ArchitectureFixture.UtilsAssembly
+            )
             .Should()
             .FollowCustomCondition(condition)
             .Check(ArchitectureFixture.Architecture);
@@ -98,12 +124,6 @@ public sealed partial class ArchitectureTests
 
         return type.Assembly.Name.StartsWith("Tenuki.", StringComparison.Ordinal);
     }
-
-    private static bool IsTransportParameter(IType type) =>
-        !type.Namespace.FullName.StartsWith(
-            "Tenuki.Services.Application",
-            StringComparison.Ordinal
-        );
 
     private static bool IsTransportMethod(MethodMember method)
     {

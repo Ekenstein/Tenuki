@@ -8,13 +8,12 @@ internal static class TransportContractDiscovery
     public static IReadOnlySet<IType> Discover(
         ArchUnitNET.Domain.Architecture architecture,
         Func<MethodMember, bool> isTransportMethod,
-        Func<IType, bool> isTransportParameter,
         Func<IType, bool> isProductionType
     )
     {
         var roots = architecture
             .MethodMembers.Where(isTransportMethod)
-            .SelectMany(method => GetSignatureTypes(method, isTransportParameter));
+            .SelectMany(method => GetSignatureTypes(method));
 
         var visited = new HashSet<IType>();
         var pending = new Queue<IType>(roots);
@@ -35,14 +34,8 @@ internal static class TransportContractDiscovery
         return visited;
     }
 
-    private static IEnumerable<IType> GetSignatureTypes(
-        MethodMember method,
-        Func<IType, bool> isTransportParameter
-    ) =>
-        method
-            .ParameterInstances.Where(x => isTransportParameter(x.Type))
-            .Append(method.ReturnTypeInstance)
-            .SelectMany(ExpandType);
+    private static IEnumerable<IType> GetSignatureTypes(MethodMember method) =>
+        method.ParameterInstances.Append(method.ReturnTypeInstance).SelectMany(ExpandType);
 
     private static IEnumerable<IType> ExpandType(ITypeInstance<IType> instance)
     {

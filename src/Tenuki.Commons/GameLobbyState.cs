@@ -21,19 +21,3 @@ public closed record GameLobbyState(GameId GameId, GameLobbySettings Settings, l
         long Revision
     ) : GameLobbyState(GameId, Settings, Revision);
 }
-
-public static class GameLobbyStateExtensions
-{
-    extension(GameLobbyState state)
-    {
-        public GameLobbyStatus Status =>
-            state switch
-            {
-                GameLobbyState.Waiting => GameLobbyStatus.Waiting,
-                GameLobbyState.Started => GameLobbyStatus.Started,
-            };
-
-        public GameLobbyDescription ToDescription() =>
-            new(state.GameId, state.Revision, state.Settings, state.Status);
-    }
-}

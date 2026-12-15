@@ -26,26 +26,10 @@ public static class GameSettingsGenerators
             _ => StandardHandicaps,
         };
 
-    private static Gen<TimeSettings.Fixed> FixedTimeSettingsGen =>
-        from mainTime in Gen.Choose(0, 3600)
-        select new TimeSettings.Fixed(mainTime);
-
-    private static Gen<TimeSettings.ByoYomi> ByoYomiTimeSettingsGen =>
-        from fixedTime in FixedTimeSettingsGen
-        from byoYomiPeriods in Gen.Choose(1, 10)
-        from byoYomiTime in Gen.Choose(1, 60)
-        select new TimeSettings.ByoYomi(fixedTime.MainTimeMs, byoYomiPeriods, byoYomiTime);
-
-    private static Gen<TimeSettings> TimeSettingsGen =>
-        Gen.OneOf(
-            FixedTimeSettingsGen.Select(x => (TimeSettings)x),
-            ByoYomiTimeSettingsGen.Select(x => (TimeSettings)x)
-        );
-
     public static Gen<GameSettings> Valid =>
         from boardSize in BoardSizeGen
         from komi in ArbMap.Default.GeneratorFor<double>()
         from handicap in ValidHandicapGen(boardSize)
-        from timeSettings in TimeSettingsGen
+        from timeSettings in TimeSettingsGenerators.Any
         select new GameSettings(boardSize, komi, handicap, timeSettings);
 }

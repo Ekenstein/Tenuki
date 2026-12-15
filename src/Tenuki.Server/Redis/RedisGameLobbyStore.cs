@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 using Tenuki.Commons;
+using Tenuki.Server.Extensions;
 using Tenuki.Server.Messaging;
 using Tenuki.Services.Application.Game;
 using Tenuki.Services.Application.GameLobby;

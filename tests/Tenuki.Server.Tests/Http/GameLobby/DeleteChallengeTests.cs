@@ -2,6 +2,7 @@
 using System.Net;
 using Tenuki.Commons;
 using Tenuki.Protocol;
+using Tenuki.Server.Json;
 using Tenuki.Server.Tests.Fixtures;
 using Tenuki.Services.Logic.GameLobby;
 using Tenuki.Tests.Utils;
@@ -40,7 +41,7 @@ public sealed class DeleteChallengeTests(ServerFixture fixture) : IClassFixture<
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
         var errors = await response.Content.ReadFromJsonAsync<ImmutableList<Error>>(
-            JsonUtils.DefaultOptions,
+            fixture.JsonOptions,
             TestContext.Current.CancellationToken
         );
         Assert.NotNull(errors);

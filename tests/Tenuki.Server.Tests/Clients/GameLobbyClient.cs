@@ -1,8 +1,10 @@
-﻿using Tenuki.Commons;
+﻿using System.Text.Json;
+using Tenuki.Commons;
+using Tenuki.Server.Json;
 
 namespace Tenuki.Server.Tests.Clients;
 
-public sealed class GameLobbyClient(HttpClient httpClient)
+public sealed class GameLobbyClient(HttpClient httpClient, JsonSerializerOptions jsonOptions)
 {
     public Task<HttpResponseMessage> PostGameLobbyAsync(
         GameLobbySettings settings,
@@ -13,7 +15,7 @@ public sealed class GameLobbyClient(HttpClient httpClient)
         return httpClient.PostAsJsonAsync(
             "api/game-lobbies",
             settings,
-            JsonUtils.DefaultOptions,
+            jsonOptions,
             cancellationToken
         );
     }
@@ -54,7 +56,7 @@ public sealed class GameLobbyClient(HttpClient httpClient)
         return httpClient.PostAsJsonAsync(
             $"api/game-lobbies/{gameId}/challenge",
             challenge,
-            JsonUtils.DefaultOptions,
+            jsonOptions,
             cancellationToken
         );
     }

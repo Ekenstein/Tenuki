@@ -1,6 +1,7 @@
 ﻿using Tenuki.Commons;
 using Tenuki.Protocol;
 using Tenuki.Server.BackgroundServices;
+using Tenuki.Server.Extensions;
 using Tenuki.Server.Tests.Clients;
 using Tenuki.Server.Tests.Fixtures;
 using Tenuki.Tests.Utils;

@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using Tenuki.Commons;
 using Tenuki.Server.Http.Models;
+using Tenuki.Server.Json;
 using Tenuki.Server.Tests.Fixtures;
 using Xunit;
 
@@ -18,7 +19,7 @@ public sealed class PostGameLobbyTests(ServerFixture fixture) : IClassFixture<Se
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var created = await response.Content.ReadFromJsonAsync<PostGameLobbyResponse>(
-            JsonUtils.DefaultOptions,
+            fixture.JsonOptions,
             TestContext.Current.CancellationToken
         );
         Assert.NotNull(created);

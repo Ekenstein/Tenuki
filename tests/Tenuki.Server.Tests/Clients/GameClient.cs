@@ -1,9 +1,11 @@
-﻿using Tenuki.Commons;
+﻿using System.Text.Json;
+using Tenuki.Commons;
 using Tenuki.Server.Http.Models;
+using Tenuki.Server.Json;
 
 namespace Tenuki.Server.Tests.Clients;
 
-public sealed class GameClient(HttpClient httpClient)
+public sealed class GameClient(HttpClient httpClient, JsonSerializerOptions jsonOptions)
 {
     public Task<HttpResponseMessage> PostGameCommandAsync(
         PostGameCommandRequest request,
@@ -14,7 +16,7 @@ public sealed class GameClient(HttpClient httpClient)
         return httpClient.PostAsJsonAsync(
             "api/games/command",
             request,
-            JsonUtils.DefaultOptions,
+            jsonOptions,
             cancellationToken
         );
     }

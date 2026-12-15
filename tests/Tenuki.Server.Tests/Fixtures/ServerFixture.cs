@@ -1,9 +1,13 @@
-﻿using Microsoft.AspNetCore.Http.Connections;
+﻿using System.Text.Json;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.Http.Json;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Tenuki.Server.BackgroundServices;
+using Tenuki.Server.Json;
 using Tenuki.Server.Redis;
 using Tenuki.Server.Tests.Clients;
 using Tenuki.Services.Application;
@@ -15,6 +19,8 @@ public sealed class ServerFixture : IAsyncDisposable
     private readonly ServerFactory _serverFactory;
     private readonly HttpClient _httpClient;
 
+    public JsonSerializerOptions JsonOptions { get; }
+
     public GameClient Games { get; }
     public GameLobbyClient GameLobbies { get; }
     public FakeTimeProvider TimeProvider { get; } = new FakeTimeProvider();
@@ -23,8 +29,12 @@ public sealed class ServerFixture : IAsyncDisposable
     {
         _serverFactory = new ServerFactory(TimeProvider, ServerFactory.ValidConfig);
         _httpClient = _serverFactory.CreateClient();
-        Games = new(_httpClient);
-        GameLobbies = new(_httpClient);
+        JsonOptions = _serverFactory
+            .Services.GetRequiredService<IOptions<JsonOptions>>()
+            .Value.SerializerOptions;
+
+        Games = new(_httpClient, JsonOptions);
+        GameLobbies = new(_httpClient, JsonOptions);
     }
 
     public TenukiClient CreateHubClient()

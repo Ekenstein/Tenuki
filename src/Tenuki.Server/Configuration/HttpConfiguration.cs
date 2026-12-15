@@ -1,4 +1,6 @@
-﻿namespace Tenuki.Server.Configuration;
+﻿using Tenuki.Server.Json;
+
+namespace Tenuki.Server.Configuration;
 
 internal static class HttpConfiguration
 {

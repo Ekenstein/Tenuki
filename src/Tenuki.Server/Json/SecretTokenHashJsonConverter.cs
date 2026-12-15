@@ -1,7 +1,7 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Tenuki.Utils;
+namespace Tenuki.Server.Json;
 
 internal sealed class SecretTokenHashJsonConverter : JsonConverter<SecretTokenHash>
 {

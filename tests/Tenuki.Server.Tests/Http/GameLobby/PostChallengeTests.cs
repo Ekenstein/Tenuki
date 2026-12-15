@@ -2,6 +2,7 @@
 using Tenuki.Commons;
 using Tenuki.Protocol;
 using Tenuki.Server.Http.Models;
+using Tenuki.Server.Json;
 using Tenuki.Server.Tests.Fixtures;
 using Tenuki.Services.Logic.Game;
 using Tenuki.Tests.Utils;
@@ -45,7 +46,10 @@ public sealed class PostChallengeTests(ServerFixture fixture) : IClassFixture<Se
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains(
             GameLogicErrors.InvalidBoardSize,
-            await response.GetErrorsAsync(TestContext.Current.CancellationToken)
+            await response.GetErrorsAsync(
+                fixture.JsonOptions,
+                TestContext.Current.CancellationToken
+            )
         );
     }
 
@@ -68,7 +72,7 @@ public sealed class PostChallengeTests(ServerFixture fixture) : IClassFixture<Se
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var challenge = await response.Content.ReadFromJsonAsync<PostGameChallengeResponse>(
-            JsonUtils.DefaultOptions,
+            fixture.JsonOptions,
             TestContext.Current.CancellationToken
         );
 

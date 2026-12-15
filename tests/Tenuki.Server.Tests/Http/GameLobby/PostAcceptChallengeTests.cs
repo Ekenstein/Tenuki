@@ -40,7 +40,10 @@ public sealed class PostAcceptChallengeTests(ServerFixture fixture) : IClassFixt
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains(
             GameLobbyLogicErrors.ChallengeNotFound,
-            await response.GetErrorsAsync(TestContext.Current.CancellationToken)
+            await response.GetErrorsAsync(
+                fixture.JsonOptions,
+                TestContext.Current.CancellationToken
+            )
         );
     }
 

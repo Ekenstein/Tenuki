@@ -4,6 +4,7 @@ using Moq;
 using StackExchange.Redis;
 using Tenuki.Commons;
 using Tenuki.Protocol;
+using Tenuki.Server.Json;
 using Tenuki.Server.Messaging;
 using Tenuki.Server.Redis;
 using Tenuki.Server.Tests.Fixtures;
@@ -33,7 +34,7 @@ public sealed class RedisIncomingMessageReaderTests(RedisFixture fixture)
         var messageId = await db.QueueAsync(
             message,
             streamSettings,
-            JsonUtils.DefaultOptions,
+            fixture.JsonOptions,
             TestContext.Current.CancellationToken
         );
 
@@ -153,7 +154,7 @@ public sealed class RedisIncomingMessageReaderTests(RedisFixture fixture)
             var id = await db.QueueAsync(
                 new IncomingMessage.GameLobbyRemoved(GameId.NewId()),
                 streamSettings,
-                JsonUtils.DefaultOptions,
+                fixture.JsonOptions,
                 TestContext.Current.CancellationToken
             );
 

@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.Options;
 using Tenuki.Commons;
+using Tenuki.Server.Json;
 using Tenuki.Server.Redis;
 using Tenuki.Server.Tests.Fixtures;
 using Tenuki.Services.Application.Game;
@@ -96,7 +97,7 @@ public sealed class RedisGameStateStoreTests(RedisFixture fixture) : IClassFixtu
 
         await db.HashSetAsync(
                 RedisConstants.GameKey(game.State.Id),
-                game.ToHashEntries(JsonUtils.DefaultOptions)
+                game.ToHashEntries(fixture.JsonOptions)
             )
             .WaitAsync(TestContext.Current.CancellationToken);
     }

@@ -34,6 +34,7 @@ public sealed class GetGameLobbyTests(ServerFixture fixture) : IClassFixture<Ser
         Assert.Equal(
             expected,
             await response.Content.AssertJsonContentAsync<GameLobbyState>(
+                fixture.JsonOptions,
                 TestContext.Current.CancellationToken
             )
         );
