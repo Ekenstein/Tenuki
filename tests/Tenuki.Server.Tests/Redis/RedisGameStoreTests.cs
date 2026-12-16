@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Tenuki.Server.Tests.Redis;
 
-public sealed class RedisGameStateStoreTests(RedisFixture fixture) : IClassFixture<RedisFixture>
+public sealed class RedisGameStoreTests(RedisFixture fixture) : IClassFixture<RedisFixture>
 {
     private static readonly IOptions<JsonOptions> JsonOptions =
         Microsoft.Extensions.Options.Options.Create(

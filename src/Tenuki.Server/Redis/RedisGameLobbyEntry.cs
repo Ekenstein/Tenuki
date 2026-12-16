@@ -12,18 +12,25 @@ internal static class RedisGameLobbyEntry
     private static readonly RedisValue MetadataEntryName = "metadata";
     private static readonly RedisValue OwnershipEntryName = "ownership";
 
-    public static HashEntry[] ToHashEntries(
-        this GameLobbyEntry entry,
+    public static HashEntry[] ToHashEntries<TState>(
+        this GameLobbyEntry<TState> entry,
         JsonSerializerOptions jsonOptions
-    ) =>
+    )
+        where TState : GameLobbyState =>
         [
             new(GameIdEntryName, entry.State.GameId.ToString()),
             new(RevisionEntryName, entry.State.Revision),
-            new(MetadataEntryName, JsonSerializer.Serialize(entry.State, jsonOptions)),
+            new(
+                MetadataEntryName,
+                JsonSerializer.Serialize((GameLobbyState)entry.State, jsonOptions)
+            ),
             new(OwnershipEntryName, JsonSerializer.Serialize(entry.Ownership, jsonOptions)),
         ];
 
-    public static GameLobbyEntry FromEntries(HashEntry[] entries, JsonSerializerOptions jsonOptions)
+    public static GameLobbyEntry<GameLobbyState> FromEntries(
+        HashEntry[] entries,
+        JsonSerializerOptions jsonOptions
+    )
     {
         var valuesByName = entries.ToDictionary(x => x.Name, x => x.Value);
         var metadata = valuesByName[MetadataEntryName].ToString();

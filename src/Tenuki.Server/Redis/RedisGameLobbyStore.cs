@@ -4,7 +4,6 @@ using StackExchange.Redis;
 using Tenuki.Commons;
 using Tenuki.Server.Extensions;
 using Tenuki.Server.Messaging;
-using Tenuki.Services.Application.Game;
 using Tenuki.Services.Application.GameLobby;
 
 namespace Tenuki.Server.Redis;
@@ -15,7 +14,10 @@ internal sealed class RedisGameLobbyStore(
     IOptions<JsonOptions> jsonOptions
 ) : IGameLobbyStore
 {
-    public async Task<bool> CreateAsync(GameLobbyEntry lobby, CancellationToken cancellationToken)
+    public async Task<bool> CreateAsync(
+        GameLobbyEntry<GameLobbyState.Waiting> lobby,
+        CancellationToken cancellationToken
+    )
     {
         cancellationToken.ThrowIfCancellationRequested();
         var db = redis.GetDatabase();
@@ -54,7 +56,10 @@ internal sealed class RedisGameLobbyStore(
         return true;
     }
 
-    public async Task<GameLobbyEntry?> GetAsync(GameId gameId, CancellationToken cancellationToken)
+    public async Task<GameLobbyEntry<GameLobbyState>?> GetAsync(
+        GameId gameId,
+        CancellationToken cancellationToken
+    )
     {
         cancellationToken.ThrowIfCancellationRequested();
         var db = redis.GetDatabase();
@@ -69,7 +74,7 @@ internal sealed class RedisGameLobbyStore(
     }
 
     public async Task<bool> UpdateAsync(
-        GameLobbyEntry lobby,
+        GameLobbyEntry<GameLobbyState.Waiting> lobby,
         long expectedRevision,
         CancellationToken cancellationToken
     )
@@ -94,12 +99,13 @@ internal sealed class RedisGameLobbyStore(
         return true;
     }
 
-    private Task UpdateGameLobbyAsync(
+    private Task UpdateGameLobbyAsync<TState>(
         ITransaction transaction,
-        GameLobbyEntry lobby,
+        GameLobbyEntry<TState> lobby,
         long expectedRevision,
         CancellationToken cancellationToken
     )
+        where TState : GameLobbyState
     {
         cancellationToken.ThrowIfCancellationRequested();
         var key = RedisConstants.GameLobbyKey(lobby.State.GameId);
@@ -125,8 +131,7 @@ internal sealed class RedisGameLobbyStore(
     }
 
     public async Task<bool> StartAsync(
-        GameLobbyEntry lobby,
-        GameEntry game,
+        StartedGame startedGame,
         long expectedRevision,
         CancellationToken cancellationToken
     )
@@ -136,7 +141,7 @@ internal sealed class RedisGameLobbyStore(
         var db = redis.GetDatabase();
         var transaction = db.CreateTransaction();
 
-        var gameKey = RedisConstants.GameKey(lobby.State.GameId);
+        var gameKey = RedisConstants.GameKey(startedGame.Lobby.State.GameId);
 
         var gameKeyDoesNotExistCondition = Condition.KeyNotExists(gameKey);
 
@@ -144,13 +149,13 @@ internal sealed class RedisGameLobbyStore(
 
         var updateGameLobby = UpdateGameLobbyAsync(
             transaction,
-            lobby,
+            startedGame.Lobby,
             expectedRevision,
             cancellationToken
         );
         var addGame = transaction.HashSetAsync(
             gameKey,
-            game.ToHashEntries(jsonOptions.Value.SerializerOptions)
+            startedGame.Game.ToHashEntries(jsonOptions.Value.SerializerOptions)
         );
 
         if (await transaction.ExecuteAsync().WaitAsync(cancellationToken))

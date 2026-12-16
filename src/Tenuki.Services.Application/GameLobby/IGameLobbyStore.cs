@@ -1,25 +1,29 @@
 ﻿using Tenuki.Commons;
-using Tenuki.Services.Application.Game;
 
 namespace Tenuki.Services.Application.GameLobby;
 
 public interface IGameLobbyStore
 {
-    Task<GameLobbyEntry?> GetAsync(GameId gameId, CancellationToken cancellationToken);
-    Task<bool> CreateAsync(GameLobbyEntry lobby, CancellationToken cancellationToken);
+    Task<GameLobbyEntry<GameLobbyState>?> GetAsync(
+        GameId gameId,
+        CancellationToken cancellationToken
+    );
+    Task<bool> CreateAsync(
+        GameLobbyEntry<GameLobbyState.Waiting> lobby,
+        CancellationToken cancellationToken
+    );
     Task<bool> RemoveAsync(
         GameId gameId,
         long expectedRevision,
         CancellationToken cancellationToken
     );
     Task<bool> UpdateAsync(
-        GameLobbyEntry lobby,
+        GameLobbyEntry<GameLobbyState.Waiting> lobby,
         long expectedRevision,
         CancellationToken cancellationToken
     );
     Task<bool> StartAsync(
-        GameLobbyEntry lobby,
-        GameEntry game,
+        StartedGame startedGame,
         long expectedRevision,
         CancellationToken cancellationToken
     );

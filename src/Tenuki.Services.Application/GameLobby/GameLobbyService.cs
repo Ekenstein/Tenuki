@@ -1,6 +1,4 @@
 ﻿using Tenuki.Commons;
-using Tenuki.Services.Application.Game;
-using Tenuki.Services.Logic.Game;
 using Tenuki.Services.Logic.GameLobby;
 
 namespace Tenuki.Services.Application.GameLobby;
@@ -26,7 +24,7 @@ public sealed class GameLobbyService(
         }
 
         var ownerToken = SecretToken.Generate();
-        var entry = new GameLobbyEntry(lobby, new(ownerToken.ComputeHash(), []));
+        var entry = GameLobbyEntry.Create(lobby, new(ownerToken.ComputeHash(), []));
 
         return !await store.CreateAsync(entry, cancellationToken)
             ? new CreateGameLobbyOutcome.Conflict()
@@ -98,9 +96,8 @@ public sealed class GameLobbyService(
 
         var ownerToken = SecretToken.Generate();
 
-        var updatedLobby = lobby with
+        var updatedLobby = lobby.Select(_ => challengeAdded) with
         {
-            State = challengeAdded,
             Ownership = lobby.Ownership.AddChallenger(challengeId, ownerToken),
         };
 
@@ -137,9 +134,8 @@ public sealed class GameLobbyService(
             return new RemoveChallengeOutcome.Failure(result.Errors);
         }
 
-        var updatedLobby = lobby with
+        var updatedLobby = lobby.Select(_ => challengeRejected) with
         {
-            State = challengeRejected,
             Ownership = lobby.Ownership.RemoveChallenger(challengeId),
         };
 
@@ -176,67 +172,27 @@ public sealed class GameLobbyService(
             return new AcceptChallengeOutcome.Failure(accepted.Errors);
         }
 
-        if (!lobby.Ownership.Challengers.TryGetValue(challengeId, out var challengerTokenHash))
-        {
-            throw new InvalidOperationException($"Missing ownership for challenge '{challengeId}'");
-        }
+        var updatedLobby = lobby.Select(_ => started);
 
-        var updatedLobby = lobby with
-        {
-            State = started,
-            Ownership = lobby.Ownership.ClearChallengers(),
-        };
-        var gameOwnership = CreateGameOwnership(
-            started.OwnerColor,
-            lobby.Ownership.Owner,
-            challengerTokenHash
-        );
-
-        return await StartGameAsync(
-            updatedLobby,
-            gameOwnership,
-            lobby.State.Revision,
-            cancellationToken
-        );
+        return await StartGameAsync(updatedLobby, lobby.State.Revision, cancellationToken);
     }
 
-    private static GameOwnership CreateGameOwnership(
-        PlayerColor ownerColor,
-        SecretTokenHash ownerTokenHash,
-        SecretTokenHash challengerTokenHash
-    ) =>
-        ownerColor switch
-        {
-            PlayerColor.Black => new(ownerTokenHash, challengerTokenHash),
-            PlayerColor.White => new(challengerTokenHash, ownerTokenHash),
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(ownerColor),
-                $"Could not recognize the owner color '{ownerColor}'"
-            ),
-        };
-
     private async Task<AcceptChallengeOutcome> StartGameAsync(
-        GameLobbyEntry gameLobby,
-        GameOwnership gameOwnership,
+        GameLobbyEntry<GameLobbyState.Started> gameLobby,
         long previousRevision,
         CancellationToken cancellationToken
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var result = GameLogic.CreateGame(
-            gameLobby.State.GameId,
-            gameLobby.State.Settings.GameSettings,
-            timeProvider.GetUtcNow()
-        );
-        if (!result.TryGetValue(out var gameState))
+        var result = StartedGame.Create(gameLobby, timeProvider.GetUtcNow());
+
+        if (!result.TryGetValue(out var startedGame))
         {
             return new AcceptChallengeOutcome.Failure(result.Errors);
         }
 
-        var game = new GameEntry(gameState, gameOwnership);
-
-        return !await store.StartAsync(gameLobby, game, previousRevision, cancellationToken)
+        return !await store.StartAsync(startedGame, previousRevision, cancellationToken)
             ? new AcceptChallengeOutcome.Conflict()
             : new AcceptChallengeOutcome.Created(gameLobby.State.ToDescription());
     }
