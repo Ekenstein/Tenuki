@@ -1,7 +1,6 @@
 ﻿using ArchUnitNET.Domain;
 using ArchUnitNET.Fluent.Slices;
 using ArchUnitNET.xUnitV3;
-using Mono.Cecil.Cil;
 using Tenuki.Protocol;
 using Tenuki.Server.SignalR;
 using Xunit;
