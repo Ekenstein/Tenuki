@@ -1,5 +1,6 @@
 ﻿using ArchUnitNET.Domain;
 using ArchUnitNET.Fluent.Slices;
+using ArchUnitNET.Loader;
 using ArchUnitNET.xUnitV3;
 using Tenuki.Protocol;
 using Tenuki.Server.SignalR;
@@ -64,6 +65,19 @@ public sealed partial class ArchitectureTests
             .AreDeclaredIn(typeof(ITenukiClient), typeof(TenukiHub))
             .Should()
             .NotHaveNameMatching(@"^[^(]+Async\(.*\)$")
+            .Check(ArchitectureFixture.Architecture);
+    }
+
+    [Fact]
+    public void All_Types_Should_Be_Sealed_Unless_Abstract()
+    {
+        Classes()
+            .That()
+            .AreNot(Classes().That().AreAbstract())
+            .And()
+            .AreNot(typeof(Program))
+            .Should()
+            .BeSealed()
             .Check(ArchitectureFixture.Architecture);
     }
 
