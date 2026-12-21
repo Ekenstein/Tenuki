@@ -2,12 +2,26 @@
 using Tenuki.Commons;
 using Tenuki.Services.Logic.GameLobby;
 using Tenuki.Services.Tests.Generators;
+using Tenuki.Tests.Utils;
+using Tenuki.Tests.Utils.Generators.Domain;
+using Xunit;
 
 namespace Tenuki.Services.Tests.Logic.GameLobby;
 
 [Properties(Arbitrary = [typeof(Arbitraries)])]
 public sealed class GameLobbyLogicTests
 {
+    [Property(Arbitrary = [typeof(GameSettingsGenerators), typeof(ColorPreferenceGenerators)])]
+    public bool CreateLobby_Rejects_Invalid_GameSettings(
+        InvalidGameSettings settings,
+        ColorPreference colorPreference
+    )
+    {
+        var lobbySettings = new GameLobbySettings(settings.GameSettings, colorPreference);
+        var result = GameLobbyLogic.CreateLobby(GameId.NewId(), lobbySettings);
+        return !result.IsSuccess && result.Errors.Contains(settings.ExpectedError);
+    }
+
     [Property]
     public bool Add_Challenge_Adds_The_New_Challenge_To_The_Lobby(
         GameLobbyStateWithUniqueChallenge lobbyAndChallenge
@@ -30,6 +44,26 @@ public sealed class GameLobbyLogicTests
         var result = GameLobbyLogic.AddChallenge(lobby, challenge);
         return !result.IsSuccess
             && result.Errors.Contains(GameLobbyLogicErrors.ChallengeAlreadyExist);
+    }
+
+    [Property(Arbitrary = [typeof(GameSettingsGenerators), typeof(ColorPreferenceGenerators)])]
+    public bool Add_Challenge_Rejects_Invalid_GameSettings(
+        GameSettings validSettings,
+        ColorPreference colorPreference,
+        InvalidGameSettings invalidSettings
+    )
+    {
+        var lobbySettings = new GameLobbySettings(validSettings, colorPreference);
+        var lobby = GameLobbyLogic.CreateLobby(GameId.NewId(), lobbySettings).AssertNoFailure();
+        var challenge = new GameChallenge(
+            ChallengeId.NewId(),
+            lobbySettings with
+            {
+                GameSettings = invalidSettings.GameSettings,
+            }
+        );
+        var result = GameLobbyLogic.AddChallenge(lobby, challenge);
+        return !result.IsSuccess && result.Errors.Contains(invalidSettings.ExpectedError);
     }
 
     [Property]
@@ -120,5 +154,27 @@ public sealed class GameLobbyLogicTests
     {
         var result = GameLobbyLogic.AcceptChallenge(lobby, challenge.Id, PlayerColor.Black);
         return !result.IsSuccess && result.Errors.Contains(GameLobbyLogicErrors.GameAlreadyStarted);
+    }
+
+    [Property(Arbitrary = [typeof(PlayerColorGenerators)])]
+    public void Accept_Challenge_Resolves_Owner_Color_According_To_Color_Preference(
+        GameLobbyStateWithExistingChallenge lobbyAndChallenge,
+        PlayerColor randomColor
+    )
+    {
+        var (state, challenge) = lobbyAndChallenge;
+
+        var expectedColor = challenge.ProposedSettings.ColorPreference switch
+        {
+            ColorPreference.OwnerTakesBlack => PlayerColor.Black,
+            ColorPreference.OwnerTakesWhite => PlayerColor.White,
+            ColorPreference.Random => randomColor,
+        };
+
+        var started = GameLobbyLogic
+            .AcceptChallenge(state, challenge.Id, randomColor)
+            .AssertNoFailure();
+
+        Assert.Equal(expectedColor, started.OwnerColor);
     }
 }

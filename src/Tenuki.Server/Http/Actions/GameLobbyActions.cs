@@ -65,7 +65,7 @@ internal static class GameLobbyActions
             RemoveGameLobbyOutcome.Forbidden => TypedResults.StatusCode(
                 StatusCodes.Status403Forbidden
             ),
-            RemoveGameLobbyOutcome.RevisionMismatch => TypedResults.Conflict(),
+            RemoveGameLobbyOutcome.Conflict => TypedResults.Conflict(),
             RemoveGameLobbyOutcome.Failure failure => TypedResults.BadRequest(failure.Errors),
         };
     }

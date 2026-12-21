@@ -16,4 +16,6 @@ public closed record GameCommandResponse
     public sealed record RevisionMismatch : GameCommandResponse;
 
     public sealed record NotFound(GameId GameId) : GameCommandResponse;
+
+    public sealed record Forbidden : GameCommandResponse;
 }

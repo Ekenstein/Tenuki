@@ -13,7 +13,10 @@ internal sealed class GameLobbyChannel(IHubContext<TenukiHub, ITenukiClient> hub
     public Task BroadcastAsync(GameLobbyMessage message, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return hubContext.Clients.Groups(GroupName(message.GameId)).GameLobbyMessage(message);
+        return hubContext
+            .Clients.Groups(GroupName(message.GameId))
+            .GameLobbyMessage(message)
+            .WaitAsync(cancellationToken);
     }
 
     public Task JoinGameLobbyAsync(

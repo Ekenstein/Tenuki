@@ -41,6 +41,9 @@ internal sealed class GameChannel(
     public Task BroadcastAsync(GameMessage message, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return hubContext.Clients.Group(GroupName(message.GameId)).GameMessage(message);
+        return hubContext
+            .Clients.Group(GroupName(message.GameId))
+            .GameMessage(message)
+            .WaitAsync(cancellationToken);
     }
 }

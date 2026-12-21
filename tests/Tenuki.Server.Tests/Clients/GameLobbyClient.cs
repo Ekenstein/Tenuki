@@ -1,6 +1,5 @@
 ﻿using System.Text.Json;
 using Tenuki.Commons;
-using Tenuki.Server.Json;
 
 namespace Tenuki.Server.Tests.Clients;
 

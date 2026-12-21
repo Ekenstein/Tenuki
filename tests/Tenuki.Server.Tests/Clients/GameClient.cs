@@ -1,24 +1,31 @@
 ﻿using System.Text.Json;
 using Tenuki.Commons;
 using Tenuki.Server.Http.Models;
-using Tenuki.Server.Json;
 
 namespace Tenuki.Server.Tests.Clients;
 
 public sealed class GameClient(HttpClient httpClient, JsonSerializerOptions jsonOptions)
 {
     public Task<HttpResponseMessage> PostGameCommandAsync(
-        PostGameCommandRequest request,
+        GameId gameId,
+        PostGameCommandRequest command,
+        string? token,
         CancellationToken cancellationToken
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return httpClient.PostAsJsonAsync(
-            "api/games/command",
-            request,
-            jsonOptions,
-            cancellationToken
-        );
+
+        var request = new HttpRequestMessage(HttpMethod.Post, $"api/games/{gameId}/command")
+        {
+            Content = JsonContent.Create(command, options: jsonOptions),
+        };
+
+        if (token != null)
+        {
+            AddOwnerToken(request, token);
+        }
+
+        return httpClient.SendAsync(request, cancellationToken);
     }
 
     public Task<HttpResponseMessage> GetGameAsync(
@@ -34,5 +41,10 @@ public sealed class GameClient(HttpClient httpClient, JsonSerializerOptions json
     {
         cancellationToken.ThrowIfCancellationRequested();
         return httpClient.GetAsync("api/games/live", cancellationToken);
+    }
+
+    private static void AddOwnerToken(HttpRequestMessage request, string ownerToken)
+    {
+        request.Headers.Authorization = new("Bearer", ownerToken);
     }
 }

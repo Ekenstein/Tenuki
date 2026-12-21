@@ -5,11 +5,8 @@ namespace Tenuki.Tests.Utils.Generators.Domain;
 
 public static class GameLobbySettingsGenerators
 {
-    private static Gen<ColorPreference> ColorPreferenceGen =>
-        Gen.Elements(Enum.GetValues<ColorPreference>());
-
     public static Gen<GameLobbySettings> Valid =>
         from gameSettings in GameSettingsGenerators.Valid
-        from colorPreference in ColorPreferenceGen
+        from colorPreference in ColorPreferenceGenerators.Any
         select new GameLobbySettings(gameSettings, colorPreference);
 }

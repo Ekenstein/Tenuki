@@ -8,7 +8,7 @@ builder.Services.AddSingleton(Random.Shared);
 builder.Services.AddRedis();
 builder.Services.AddIncomingMessaging();
 builder.Services.AddPresence();
-builder.Services.AddTenukiSignalR(builder.Environment);
+builder.Services.AddTenukiSignalR();
 builder.Services.AddTenukiHttp();
 builder.Services.AddTenukiApplication();
 

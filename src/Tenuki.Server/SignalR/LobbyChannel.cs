@@ -18,6 +18,9 @@ internal sealed class LobbyChannel(IHubContext<TenukiHub, ITenukiClient> hubCont
     public Task BroadcastAsync(LobbyMessage lobbyMessage, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return hubContext.Clients.Group(GroupName).LobbyMessage(lobbyMessage);
+        return hubContext
+            .Clients.Group(GroupName)
+            .LobbyMessage(lobbyMessage)
+            .WaitAsync(cancellationToken);
     }
 }

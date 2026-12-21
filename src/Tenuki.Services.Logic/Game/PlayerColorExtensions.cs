@@ -11,11 +11,6 @@ internal static class PlayerColorExtensions
             {
                 PlayerColor.Black => PlayerColor.White,
                 PlayerColor.White => PlayerColor.Black,
-                _ => throw new ArgumentOutOfRangeException(
-                    nameof(color),
-                    color,
-                    "Unknown player color."
-                ),
             };
     }
 }

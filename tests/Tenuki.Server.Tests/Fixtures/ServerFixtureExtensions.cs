@@ -50,9 +50,6 @@ public static class ServerFixtureExtensions
             {
                 PlayerColor.Black => (lobbyState.OwnerToken, challengeState.ChallengerToken),
                 PlayerColor.White => (challengeState.ChallengerToken, lobbyState.OwnerToken),
-                _ => throw new InvalidOperationException(
-                    "Failed to resolve owner color of the started game"
-                ),
             };
 
             return new Success<CreatedGame>(
@@ -171,14 +168,18 @@ public static class ServerFixtureExtensions
         }
 
         public async Task<Result<PostGameCommandResponse>> PostGameCommandAsync(
+            GameId gameId,
             PostGameCommandRequest request,
+            string? token,
             CancellationToken cancellationToken
         )
         {
             cancellationToken.ThrowIfCancellationRequested();
 
             using var response = await fixture.Games.PostGameCommandAsync(
+                gameId,
                 request,
+                token,
                 cancellationToken
             );
 

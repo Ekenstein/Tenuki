@@ -1,4 +1,5 @@
-﻿using Tenuki.Protocol;
+﻿using Microsoft.AspNetCore.SignalR;
+using Tenuki.Protocol;
 using Tenuki.Server.Json;
 using Tenuki.Server.Messaging;
 using Tenuki.Server.SignalR;
@@ -7,16 +8,11 @@ namespace Tenuki.Server.Configuration;
 
 internal static class SignalRConfiguration
 {
-    public static void AddTenukiSignalR(
-        this IServiceCollection services,
-        IHostEnvironment environment
-    )
+    public static void AddTenukiSignalR(this IServiceCollection services)
     {
+        services.AddOptions<HubOptions>().BindConfiguration("SignalR");
         services
-            .AddSignalR(options =>
-            {
-                options.EnableDetailedErrors = environment.IsDevelopment();
-            })
+            .AddSignalR()
             .AddJsonProtocol(options =>
                 JsonUtils.ConfigureOptions(options.PayloadSerializerOptions)
             );

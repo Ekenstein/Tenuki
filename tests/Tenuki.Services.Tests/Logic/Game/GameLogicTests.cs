@@ -1,15 +1,18 @@
-﻿using FsCheck.Xunit;
+﻿using FsCheck.Experimental;
+using FsCheck.Xunit;
 using Tenuki.Commons;
 using Tenuki.Protocol;
 using Tenuki.Services.Logic.Game;
 using Tenuki.Services.Tests.Generators;
+using Tenuki.Tests.Utils.Generators.Domain;
 using Xunit;
 
 namespace Tenuki.Services.Tests.Logic.Game;
 
+[Properties(Arbitrary = [typeof(Arbitraries)])]
 public sealed class GameLogicTests
 {
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Successful_Stone_Move_Alternates_Player(LegalStoneScenario scenario)
     {
         var outcome = GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now);
@@ -19,7 +22,7 @@ public sealed class GameLogicTests
         Assert.Equal(scenario.State.NextPlayer.Opponent, applied.State.NextPlayer);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Successful_Stone_Move_Places_Stone(LegalStoneScenario scenario)
     {
         var outcome = GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now);
@@ -31,7 +34,7 @@ public sealed class GameLogicTests
         );
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Successful_Stone_Move_Preserves_Game_Identity(LegalStoneScenario scenario)
     {
         var outcome = GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now);
@@ -42,7 +45,7 @@ public sealed class GameLogicTests
         Assert.Equal(scenario.State.Settings, applied.State.Settings);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Placing_A_Stone_On_Opponents_Turn_Is_Rejected(LegalStoneScenario scenario)
     {
         var outcome = GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now);
@@ -54,7 +57,7 @@ public sealed class GameLogicTests
         Assert.Contains(GameLogicErrors.NotPlayerTurn, rejected.Errors);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Successful_Stone_Move_Increments_Revision(LegalStoneScenario scenario)
     {
         var outcome = GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now);
@@ -62,7 +65,7 @@ public sealed class GameLogicTests
         Assert.Equal(scenario.State.Revision + 1, applied.State.Revision);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Placing_Stone_On_Occupied_Point_Is_Rejected(LegalStoneScenario scenario)
     {
         var outcome = GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now);
@@ -77,7 +80,7 @@ public sealed class GameLogicTests
         Assert.Contains(GameLogicErrors.PointOccupied, rejected.Errors);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Successful_Stone_Move_Adds_At_Most_One_Stone(LegalStoneScenario scenario)
     {
         var outcome = GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now);
@@ -93,7 +96,7 @@ public sealed class GameLogicTests
         );
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Existing_Stones_Never_Change_Color(LegalStoneScenario scenario)
     {
         var outcome = GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now);
@@ -111,7 +114,7 @@ public sealed class GameLogicTests
         }
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Captures_Never_Decrease(LegalStoneScenario scenario)
     {
         var outcome = GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now);
@@ -125,7 +128,7 @@ public sealed class GameLogicTests
         Assert.True(after.WhiteCaptures >= before.WhiteCaptures);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Successful_Stone_Move_Never_Increases_Opponent_Captures(LegalStoneScenario scenario)
     {
         var outcome = GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now);
@@ -147,7 +150,7 @@ public sealed class GameLogicTests
         }
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Stone_Outside_Board_Is_Rejected(OutOfBoundsPoint point)
     {
         var now = DateTimeOffset.UnixEpoch;
@@ -156,7 +159,7 @@ public sealed class GameLogicTests
 
         Assert.True(result.TryGetValue(out var state));
 
-        var command = new GameCommand.Stone(new(), state.NextPlayer, point.Value);
+        var command = new GameCommand.Stone(CommandId.NewId(), state.NextPlayer, point.Value);
 
         var outcome = GameLogic.ApplyGameCommand(state, command, now);
 
@@ -165,7 +168,7 @@ public sealed class GameLogicTests
         Assert.Contains(GameLogicErrors.StoneOutOfBounds, rejected.Errors);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Successful_Stone_Move_Is_Always_Within_Board(LegalStoneScenario scenario)
     {
         var outcome = GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now);
@@ -181,7 +184,7 @@ public sealed class GameLogicTests
         });
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Removed_Stones_Are_Accounted_For(LegalStoneScenario scenario)
     {
         var outcome = GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now);
@@ -201,7 +204,7 @@ public sealed class GameLogicTests
         Assert.Equal(removedWhite, after.BlackCaptures - before.BlackCaptures);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Successful_Stone_Move_Preserves_Placed_Stone(LegalStoneScenario scenario)
     {
         var outcome = GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now);
@@ -214,8 +217,20 @@ public sealed class GameLogicTests
         );
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
-    public void Successful_Stone_Move_Never_Repeats_Position(LegalStoneScenario scenario)
+    [Property]
+    public void Successful_Stone_Move_Stores_Previous_Position_Hash(LegalStoneScenario scenario)
+    {
+        var outcome = GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now);
+
+        var applied = Assert.IsType<GameCommandOutcome.Applied>(outcome);
+
+        Assert.Equal(scenario.State.CurrentBoard.Hash, applied.State.PreviousPositionHash);
+    }
+
+    [Property]
+    public void Successful_Stone_Move_Never_Recreates_Immediately_Previous_Position(
+        LegalStoneScenario scenario
+    )
     {
         var outcome = GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now);
 
@@ -228,10 +243,14 @@ public sealed class GameLogicTests
         }
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Immediate_Ko_Recapture_Is_Rejected(KoScenario scenario)
     {
-        var command = new GameCommand.Stone(new(), scenario.Stone.Color, scenario.Stone.Point);
+        var command = new GameCommand.Stone(
+            CommandId.NewId(),
+            scenario.Stone.Color,
+            scenario.Stone.Point
+        );
 
         var outcome = GameLogic.ApplyGameCommand(scenario.State, command, scenario.Now);
 
@@ -240,7 +259,7 @@ public sealed class GameLogicTests
         Assert.Contains(GameLogicErrors.PositionIsRepeating, rejected.Errors);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Resigning_Always_Makes_Opponent_The_Winner(LegalStoneScenario scenario)
     {
         var state = scenario.State;
@@ -248,7 +267,7 @@ public sealed class GameLogicTests
 
         var outcome = GameLogic.ApplyGameCommand(
             state,
-            new GameCommand.Resign(new(), resigningPlayer),
+            new GameCommand.Resign(CommandId.NewId(), resigningPlayer),
             scenario.Now
         );
 
@@ -259,14 +278,14 @@ public sealed class GameLogicTests
         Assert.Equal(resigningPlayer.Opponent, result.Winner);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Resigning_Never_Changes_Board(LegalStoneScenario scenario)
     {
         var state = scenario.State;
 
         var outcome = GameLogic.ApplyGameCommand(
             state,
-            new GameCommand.Resign(new(), state.NextPlayer),
+            new GameCommand.Resign(CommandId.NewId(), state.NextPlayer),
             scenario.Now
         );
 
@@ -275,14 +294,14 @@ public sealed class GameLogicTests
         Assert.Equal(state.CurrentBoard, applied.State.CurrentBoard);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Resigning_Prevents_Further_Stone_Moves(LegalStoneScenario scenario)
     {
         var state = scenario.State;
 
         var resign = GameLogic.ApplyGameCommand(
             state,
-            new GameCommand.Resign(new(), state.NextPlayer),
+            new GameCommand.Resign(CommandId.NewId(), state.NextPlayer),
             scenario.Now
         );
 
@@ -296,14 +315,14 @@ public sealed class GameLogicTests
         Assert.Equal(resignedState, rejected.State);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Resigning_Prevents_Further_Passes(LegalStoneScenario scenario)
     {
         var state = scenario.State;
 
         var resign = GameLogic.ApplyGameCommand(
             state,
-            new GameCommand.Resign(new(), state.NextPlayer),
+            new GameCommand.Resign(CommandId.NewId(), state.NextPlayer),
             scenario.Now
         );
 
@@ -311,7 +330,7 @@ public sealed class GameLogicTests
 
         var outcome = GameLogic.ApplyGameCommand(
             resignedState,
-            new GameCommand.Pass(new(), scenario.Command.Color),
+            new GameCommand.Pass(CommandId.NewId(), scenario.Command.Color),
             scenario.Now
         );
 
@@ -321,14 +340,14 @@ public sealed class GameLogicTests
         Assert.Equal(resignedState, rejected.State);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Resigning_Increments_Revision_Exactly_Once(LegalStoneScenario scenario)
     {
         var state = scenario.State;
 
         var outcome = GameLogic.ApplyGameCommand(
             state,
-            new GameCommand.Resign(new(), state.NextPlayer),
+            new GameCommand.Resign(CommandId.NewId(), state.NextPlayer),
             scenario.Now
         );
 
@@ -337,14 +356,14 @@ public sealed class GameLogicTests
         Assert.Equal(state.Revision + 1, applied.State.Revision);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Resigning_Preserves_Game_Identity_And_Settings(LegalStoneScenario scenario)
     {
         var state = scenario.State;
 
         var outcome = GameLogic.ApplyGameCommand(
             state,
-            new GameCommand.Resign(new(), state.NextPlayer),
+            new GameCommand.Resign(CommandId.NewId(), state.NextPlayer),
             scenario.Now
         );
 
@@ -354,7 +373,7 @@ public sealed class GameLogicTests
         Assert.Equal(state.Settings, applied.State.Settings);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property]
     public void Player_Can_Resign_When_Its_Not_Their_Turn(LegalStoneScenario scenario)
     {
         var state = scenario.State;
@@ -362,7 +381,7 @@ public sealed class GameLogicTests
 
         var outcome = GameLogic.ApplyGameCommand(
             state,
-            new GameCommand.Resign(new(), resigningPlayer),
+            new GameCommand.Resign(CommandId.NewId(), resigningPlayer),
             scenario.Now
         );
 
@@ -372,48 +391,73 @@ public sealed class GameLogicTests
         Assert.Equal(state.NextPlayer, result.Winner);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
-    public void Ko_Recapture_Is_Legal_After_Two_Passes(KoScenario scenario)
+    [Property]
+    public void Ko_Recapture_Is_Legal_After_Intervening_Moves(KoScenario scenario)
     {
         var state = scenario.State;
         var now = scenario.Now;
 
-        // The player who wants to recapture passes.
-        var firstPass = GameLogic.ApplyGameCommand(
+        var interveningMove = GameLogic.ApplyGameCommand(
             state,
-            new GameCommand.Pass(new(), state.NextPlayer),
+            new GameCommand.Stone(CommandId.NewId(), state.NextPlayer, scenario.InterveningPoint),
             now
         );
 
-        var afterFirstPass = Assert.IsType<GameCommandOutcome.Applied>(firstPass).State;
+        var afterInterveningMove = Assert.IsType<GameCommandOutcome.Applied>(interveningMove).State;
 
-        // The opponent passes.
-        var secondPass = GameLogic.ApplyGameCommand(
-            afterFirstPass,
-            new GameCommand.Pass(new(), afterFirstPass.NextPlayer),
+        var pass = GameLogic.ApplyGameCommand(
+            afterInterveningMove,
+            new GameCommand.Pass(CommandId.NewId(), afterInterveningMove.NextPlayer),
             now
         );
 
-        var afterSecondPass = Assert.IsType<GameCommandOutcome.Applied>(secondPass).State;
+        var afterPass = Assert.IsType<GameCommandOutcome.Applied>(pass).State;
 
-        // The original player attempts the recapture.
         var recapture = GameLogic.ApplyGameCommand(
-            afterSecondPass,
-            new GameCommand.Stone(new(), scenario.Stone.Color, scenario.Stone.Point),
+            afterPass,
+            new GameCommand.Stone(CommandId.NewId(), scenario.Stone.Color, scenario.Stone.Point),
             now
         );
 
         Assert.IsType<GameCommandOutcome.Applied>(recapture);
     }
 
-    [Property(Arbitrary = [typeof(Arbitraries)])]
+    [Property(Arbitrary = [typeof(GameStateGenerators)])]
+    public void Can_Not_Pass_On_Opponents_Turn(GameState state)
+    {
+        var outcome = GameLogic.ApplyGameCommand(
+            state,
+            new GameCommand.Pass(CommandId.NewId(), state.NextPlayer.Opponent),
+            DateTimeOffset.UnixEpoch
+        );
+
+        var rejected = Assert.IsType<GameCommandOutcome.Rejected>(outcome);
+
+        Assert.Contains(GameLogicErrors.NotPlayerTurn, rejected.Errors);
+        Assert.Equal(state, rejected.State);
+    }
+
+    [Property(Arbitrary = [typeof(GameStateGenerators)])]
+    public void Passing_Alternates_Player_Turn(GameState state)
+    {
+        var outcome = GameLogic.ApplyGameCommand(
+            state,
+            new GameCommand.Pass(CommandId.NewId(), state.NextPlayer),
+            DateTimeOffset.UnixEpoch
+        );
+
+        var accepted = Assert.IsType<GameCommandOutcome.Applied>(outcome);
+        Assert.Equal(state.NextPlayer.Opponent, accepted.State.NextPlayer);
+    }
+
+    [Property]
     public void Two_Consecutive_Passes_Initiate_Counting(LegalStoneScenario scenario)
     {
         var state = scenario.State;
 
         var firstPass = GameLogic.ApplyGameCommand(
             state,
-            new GameCommand.Pass(new(), state.NextPlayer),
+            new GameCommand.Pass(CommandId.NewId(), state.NextPlayer),
             scenario.Now
         );
 
@@ -421,10 +465,255 @@ public sealed class GameLogicTests
 
         var secondPass = GameLogic.ApplyGameCommand(
             applied.State,
-            new GameCommand.Pass(new(), applied.State.NextPlayer),
+            new GameCommand.Pass(CommandId.NewId(), applied.State.NextPlayer),
             scenario.Now
         );
 
         Assert.NotNull(Assert.IsType<GameCommandOutcome.Applied>(secondPass).State.Counting);
+    }
+
+    [Property]
+    public void Rejected_Stone_Move_Preserves_Previous_Position_Hash(LegalStoneScenario scenario)
+    {
+        var outcome = GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now);
+
+        var applied = Assert.IsType<GameCommandOutcome.Applied>(outcome);
+
+        var state = applied.State;
+
+        var command = scenario.Command with
+        {
+            CommandId = CommandId.NewId(),
+            Color = state.NextPlayer,
+        };
+
+        var rejected = Assert.IsType<GameCommandOutcome.Rejected>(
+            GameLogic.ApplyGameCommand(state, command, scenario.Now)
+        );
+
+        Assert.Contains(GameLogicErrors.PointOccupied, rejected.Errors);
+
+        Assert.Equal(state.PreviousPositionHash, rejected.State.PreviousPositionHash);
+    }
+
+    [Property]
+    public void Undo_Restores_Previous_Position_Hash(LegalStoneScenario scenario)
+    {
+        var originalState = scenario.State;
+
+        var move = GameLogic.ApplyGameCommand(originalState, scenario.Command, scenario.Now);
+
+        var afterMove = Assert.IsType<GameCommandOutcome.Applied>(move).State;
+
+        var request = GameLogic.ApplyGameCommand(
+            afterMove,
+            new GameCommand.RequestUndo(CommandId.NewId(), scenario.Command.Color),
+            scenario.Now
+        );
+
+        var afterRequest = Assert.IsType<GameCommandOutcome.Applied>(request).State;
+
+        var accept = GameLogic.ApplyGameCommand(
+            afterRequest,
+            new GameCommand.AcceptUndo(CommandId.NewId(), scenario.Command.Color.Opponent),
+            scenario.Now
+        );
+
+        var afterUndo = Assert.IsType<GameCommandOutcome.Applied>(accept).State;
+
+        Assert.Equal(originalState.PreviousPositionHash, afterUndo.PreviousPositionHash);
+    }
+
+    [Property]
+    public void Passing_Stores_Previous_Position_Hash(LegalStoneScenario scenario)
+    {
+        var state = scenario.State;
+
+        var outcome = GameLogic.ApplyGameCommand(
+            state,
+            new GameCommand.Pass(CommandId.NewId(), state.NextPlayer),
+            scenario.Now
+        );
+
+        var applied = Assert.IsType<GameCommandOutcome.Applied>(outcome);
+
+        Assert.Equal(state.CurrentBoard.Hash, applied.State.PreviousPositionHash);
+    }
+
+    [Property]
+    public void Passing_Preserves_Board_Position(LegalStoneScenario scenario)
+    {
+        var state = scenario.State;
+
+        var outcome = GameLogic.ApplyGameCommand(
+            state,
+            new GameCommand.Pass(CommandId.NewId(), state.NextPlayer),
+            scenario.Now
+        );
+
+        var applied = Assert.IsType<GameCommandOutcome.Applied>(outcome);
+
+        Assert.Equal(state.CurrentBoard, applied.State.CurrentBoard);
+    }
+
+    [Property]
+    public void Undo_Restores_Previous_Board_Position(LegalStoneScenario scenario)
+    {
+        var state = scenario.State;
+        var now = scenario.Now;
+
+        var afterMove = Assert
+            .IsType<GameCommandOutcome.Applied>(
+                GameLogic.ApplyGameCommand(state, scenario.Command, now)
+            )
+            .State;
+
+        var undoRequested = Assert
+            .IsType<GameCommandOutcome.Applied>(
+                GameLogic.ApplyGameCommand(
+                    afterMove,
+                    new GameCommand.RequestUndo(CommandId.NewId(), scenario.Command.Color),
+                    now
+                )
+            )
+            .State;
+
+        var undoAccepted = Assert
+            .IsType<GameCommandOutcome.Applied>(
+                GameLogic.ApplyGameCommand(
+                    undoRequested,
+                    new GameCommand.AcceptUndo(CommandId.NewId(), scenario.Command.Color.Opponent),
+                    now
+                )
+            )
+            .State;
+
+        Assert.Equal(state.CurrentBoard.Hash, undoAccepted.CurrentBoard.Hash);
+    }
+
+    [Property]
+    public void Undone_Stone_Move_Can_Be_Replayed(LegalStoneScenario scenario)
+    {
+        var afterMove = Assert
+            .IsType<GameCommandOutcome.Applied>(
+                GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now)
+            )
+            .State;
+
+        var undoRequested = Assert
+            .IsType<GameCommandOutcome.Applied>(
+                GameLogic.ApplyGameCommand(
+                    afterMove,
+                    new GameCommand.RequestUndo(CommandId.NewId(), scenario.Command.Color),
+                    scenario.Now
+                )
+            )
+            .State;
+
+        var undoAccepted = Assert
+            .IsType<GameCommandOutcome.Applied>(
+                GameLogic.ApplyGameCommand(
+                    undoRequested,
+                    new GameCommand.AcceptUndo(CommandId.NewId(), scenario.Command.Color.Opponent),
+                    scenario.Now
+                )
+            )
+            .State;
+
+        var afterUndo = Assert
+            .IsType<GameCommandOutcome.Applied>(
+                GameLogic.ApplyGameCommand(
+                    undoAccepted,
+                    new GameCommand.Stone(
+                        CommandId.NewId(),
+                        scenario.Command.Color,
+                        scenario.Command.Point
+                    ),
+                    scenario.Now
+                )
+            )
+            .State;
+
+        Assert.Equivalent(afterMove.CurrentBoard, afterUndo.CurrentBoard);
+    }
+
+    [Property]
+    public void Undo_Restores_Previous_Player_Turn(LegalStoneScenario scenario)
+    {
+        var afterMove = Assert
+            .IsType<GameCommandOutcome.Applied>(
+                GameLogic.ApplyGameCommand(scenario.State, scenario.Command, scenario.Now)
+            )
+            .State;
+
+        var undoRequested = Assert
+            .IsType<GameCommandOutcome.Applied>(
+                GameLogic.ApplyGameCommand(
+                    afterMove,
+                    new GameCommand.RequestUndo(CommandId.NewId(), scenario.Command.Color),
+                    scenario.Now
+                )
+            )
+            .State;
+
+        var undoAccepted = Assert
+            .IsType<GameCommandOutcome.Applied>(
+                GameLogic.ApplyGameCommand(
+                    undoRequested,
+                    new GameCommand.AcceptUndo(CommandId.NewId(), scenario.Command.Color.Opponent),
+                    scenario.Now
+                )
+            )
+            .State;
+
+        Assert.Equal(scenario.State.NextPlayer, undoAccepted.NextPlayer);
+    }
+
+    [Property]
+    public void Undo_Restores_Ko_Restriction(KoScenario scenario)
+    {
+        var state = scenario.State;
+        var intervene = Assert
+            .IsType<GameCommandOutcome.Applied>(
+                GameLogic.ApplyGameCommand(
+                    state,
+                    new GameCommand.Stone(
+                        CommandId.NewId(),
+                        state.NextPlayer,
+                        scenario.InterveningPoint
+                    ),
+                    scenario.Now
+                )
+            )
+            .State;
+
+        var undoRequested = Assert
+            .IsType<GameCommandOutcome.Applied>(
+                GameLogic.ApplyGameCommand(
+                    intervene,
+                    new GameCommand.RequestUndo(CommandId.NewId(), state.NextPlayer),
+                    scenario.Now
+                )
+            )
+            .State;
+
+        var undoAccepted = Assert
+            .IsType<GameCommandOutcome.Applied>(
+                GameLogic.ApplyGameCommand(
+                    undoRequested,
+                    new GameCommand.AcceptUndo(CommandId.NewId(), state.NextPlayer.Opponent),
+                    scenario.Now
+                )
+            )
+            .State;
+
+        var outcome = GameLogic.ApplyGameCommand(
+            undoAccepted,
+            new GameCommand.Stone(CommandId.NewId(), scenario.Stone.Color, scenario.Stone.Point),
+            scenario.Now
+        );
+
+        var rejected = Assert.IsType<GameCommandOutcome.Rejected>(outcome);
+        Assert.Contains(GameLogicErrors.PositionIsRepeating, rejected.Errors);
     }
 }

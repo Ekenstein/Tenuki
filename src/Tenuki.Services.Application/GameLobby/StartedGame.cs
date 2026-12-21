@@ -58,9 +58,5 @@ public sealed class StartedGame
         {
             PlayerColor.Black => new(ownerTokenHash, challengerTokenHash),
             PlayerColor.White => new(challengerTokenHash, ownerTokenHash),
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(ownerColor),
-                $"Could not recognize the owner color '{ownerColor}'"
-            ),
         };
 }

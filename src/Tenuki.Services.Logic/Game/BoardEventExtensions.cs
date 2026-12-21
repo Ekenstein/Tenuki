@@ -4,17 +4,26 @@ namespace Tenuki.Services.Logic.Game;
 
 internal static class BoardEventExtensions
 {
-    internal static Result<BoardPosition> Replay(
+    internal static Result<(BoardPosition Current, BoardPosition? Previous)> Replay(
         this IEnumerable<BoardEvent> events,
-        GameSettings settings
-    ) =>
-        events.Aggregate(Result.Success(settings.InitialBoardPosition), (boardPosition, evt) =>
-            evt switch
-            {
-                BoardEvent.Pass => boardPosition,
-                BoardEvent.Stone stone => boardPosition.SelectMany(position =>
-                    position.PlaceStone(new(stone.Color, stone.Point), settings)
-                ),
-            }
+        GameSettings gameSettings
+    )
+    {
+        var initial = Result.Success<(BoardPosition Current, BoardPosition? Previous)>(
+            (gameSettings.InitialBoardPosition, null)
         );
+
+        return events.Aggregate(initial, (result, evt) =>
+            from positions in result
+            from current in evt switch
+            {
+                BoardEvent.Stone stone => positions.Current.PlaceStone(
+                    new(stone.Color, stone.Point),
+                    gameSettings
+                ),
+                BoardEvent.Pass => Result.Success(positions.Current),
+            }
+            select (Current: current, Previous: positions.Current)
+        );
+    }
 }

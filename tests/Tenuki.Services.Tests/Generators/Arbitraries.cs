@@ -2,7 +2,6 @@
 using FsCheck;
 using FsCheck.Fluent;
 using Tenuki.Commons;
-using Tenuki.Protocol;
 using Tenuki.Services.Logic.Game;
 using Tenuki.Tests.Utils.Generators.Domain;
 
@@ -84,113 +83,13 @@ public static class Arbitraries
     public static Arbitrary<InvalidHandicapScenario> InvalidHandicapScenario() =>
         Arb.From(InvalidHandicapScenarioGen);
 
-    private static IEnumerable<Point> GetLegalPoints(GameState state) =>
-        state.Settings.BoardIntersections.Where(point =>
-            GameLogic.ApplyGameCommand(
-                state,
-                new GameCommand.Stone(new(), state.NextPlayer, point),
-                DateTimeOffset.UnixEpoch
-            ) is GameCommandOutcome.Applied
-        );
+    public static Arbitrary<KoScenario> KoScenario() => KoScenarioGenerators.Arbitrary;
 
-    private static Gen<LegalStoneScenario> LegalStoneScenarioGen =>
-        from state in GameStateGenerators.Reachable
-        let legalPoints = GetLegalPoints(state).ToArray()
-        where legalPoints.Length > 0
-        from point in Gen.Elements(legalPoints)
-        select new LegalStoneScenario(
-            state,
-            new GameCommand.Stone(new(), state.NextPlayer, point),
-            DateTimeOffset.UnixEpoch
-        );
-
-    private static Gen<SuicideScenario> SuicideScenarioGen =>
-        from color in Gen.Elements(Enum.GetValues<PlayerColor>())
-        let settings = Commons.GameSettings.Default
-        from x in Gen.Choose(0, settings.BoardSize - 1)
-        from y in Gen.Choose(0, settings.BoardSize - 1)
-        let centerPoint = new Point(x, y)
-        let surroundingStones = centerPoint
-            .GetAdjacentPoints(settings)
-            .Select(point => point.ToStone(color))
-        let boardPosition = BoardPosition.Empty.AddStones(surroundingStones)
-        select new SuicideScenario(boardPosition, centerPoint.ToStone(color.Opponent), settings);
-
-    private static Gen<KoScenario> KoScenarioGen =>
-        from color in Gen.Elements(Enum.GetValues<PlayerColor>())
-        let settings = Commons.GameSettings.Default
-        from x in Gen.Choose(1, settings.BoardSize - 2)
-        from y in Gen.Choose(1, settings.BoardSize - 3)
-        let point = new Point(x, y)
-        let opponent = color.Opponent
-
-        let surroundingStones = new[]
-        {
-            new Point(x - 1, y).ToStone(opponent),
-            new Point(x + 1, y).ToStone(opponent),
-            new Point(x, y - 1).ToStone(opponent),
-        }
-
-        let supportingStones = new[]
-        {
-            new Point(x - 1, y + 1).ToStone(color),
-            new Point(x + 1, y + 1).ToStone(color),
-            new Point(x, y + 2).ToStone(color),
-        }
-
-        let capturingPoint = new Point(x, y + 1)
-        let now = DateTimeOffset.UnixEpoch
-        let initial = GameLogic.CreateGame(GameId.NewId(), settings, now).ValueOrThrow()
-
-        let stones = supportingStones
-            .Zip(surroundingStones)
-            .SelectMany(pair => new[] { pair.First, pair.Second })
-            .Append(point.ToStone(color))
-
-        let history = BuildHistory(stones, initial.NextPlayer)
-            .Add(new BoardEvent.Stone(opponent, capturingPoint))
-
-        let state = initial with
-        {
-            History = history,
-            CurrentBoard = history
-                .Replay(settings)
-                .ValueOrThrow(errors => new InvalidOperationException(
-                    $"Failed to replay position, errors: {string.Join(", ", errors.Select(x => x.Code))}"
-                )),
-        }
-
-        select new KoScenario(state, point.ToStone(color), now);
-
-    private static ImmutableList<BoardEvent> BuildHistory(
-        IEnumerable<Stone> stones,
-        PlayerColor nextPlayer
-    )
-    {
-        var history = ImmutableList<BoardEvent>.Empty;
-
-        foreach (var stone in stones)
-        {
-            if (nextPlayer != stone.Color)
-            {
-                history = history.Add(new BoardEvent.Pass(nextPlayer));
-                nextPlayer = nextPlayer.Opponent;
-            }
-
-            history = history.Add(new BoardEvent.Stone(stone.Color, stone.Point));
-
-            nextPlayer = nextPlayer.Opponent;
-        }
-
-        return history;
-    }
-
-    public static Arbitrary<KoScenario> KoScenario() => Arb.From(KoScenarioGen);
-
-    public static Arbitrary<SuicideScenario> SuicideScenario() => Arb.From(SuicideScenarioGen);
+    public static Arbitrary<SuicideScenario> SuicideScenario() =>
+        SuicideScenarioGenerators.Arbitrary;
 
     public static Arbitrary<LegalStoneScenario> LegalStoneScenario() =>
-        Arb.From(LegalStoneScenarioGen);
+        LegalStoneScenarioGenerators.Arbitrary;
 
     public static Arbitrary<OutOfBoundsPoint> OutOfBoundsPoint()
     {

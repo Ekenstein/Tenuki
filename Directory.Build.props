@@ -3,13 +3,19 @@
     <TargetFramework>net11.0</TargetFramework>
     <LangVersion>15</LangVersion>
     <Nullable>enable</Nullable>
-    <WarningsAsErrors>$(WarningsAsErrors);CS8509;CS8524;CS8846</WarningsAsErrors>
+    <!-- Require exhaustive switch expressions. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509;CS8846;</WarningsAsErrors>
+
+    <!-- Do not require explicit handling of unnamed enum values. -->
+    <NoWarn>$(NoWarn);CS8524</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Enable static code analysis across all projects. -->
     <PackageReference Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" PrivateAssets="all" />
   </ItemGroup>
 
+  <!-- Import shared utilities into all projects except the AppHost. -->
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Tenuki.AppHost'">
     <Using Include="Tenuki.Utils" />
     <Using Include="static Tenuki.Utils.Lists" />

@@ -1,8 +1,11 @@
 ﻿using System.Collections.Immutable;
 using FsCheck.Fluent;
 using Tenuki.Commons;
+using Tenuki.Services.Logic.Game;
 
 namespace Tenuki.Tests.Utils.Generators.Domain;
+
+public sealed record InvalidGameSettings(GameSettings GameSettings, Error ExpectedError);
 
 public static class GameSettingsGenerators
 {
@@ -16,6 +19,26 @@ public static class GameSettingsGenerators
 
     private static Gen<int> ValidHandicapGen(int boardSize) =>
         Gen.Elements(ValidHandicaps(boardSize).ToArray());
+
+    private static Gen<InvalidGameSettings> InvalidBoardSize =>
+        from settings in Valid
+        from boardSize in Gen.Choose(-100, 0)
+        let invalidSettings = settings with
+        {
+            BoardSize = boardSize,
+        }
+        select new InvalidGameSettings(invalidSettings, GameLogicErrors.InvalidBoardSize);
+
+    private static Gen<InvalidGameSettings> InvalidHandicap =>
+        from settings in Valid
+        from handicap in Gen.Elements(-10, 1, 10)
+        let invalidSettings = settings with
+        {
+            Handicap = handicap,
+        }
+        select new InvalidGameSettings(invalidSettings, GameLogicErrors.InvalidHandicap);
+
+    public static Gen<InvalidGameSettings> Invalid => Gen.OneOf(InvalidBoardSize, InvalidHandicap);
 
     private static ImmutableArray<int> ValidHandicaps(int boardSize) =>
         boardSize switch
@@ -32,4 +55,52 @@ public static class GameSettingsGenerators
         from handicap in ValidHandicapGen(boardSize)
         from timeSettings in TimeSettingsGenerators.Any
         select new GameSettings(boardSize, komi, handicap, timeSettings);
+
+    public static Arbitrary<GameSettings> ValidArbitrary => Arb.From(Valid, ShrinkValid);
+    public static Arbitrary<InvalidGameSettings> InvalidArbitrary => Arb.From(Invalid);
+
+    private static IEnumerable<GameSettings> ShrinkValid(GameSettings gameSettings)
+    {
+        foreach (var boardSize in Enumerable.Range(1, gameSettings.BoardSize - 1))
+        {
+            if (ValidHandicaps(boardSize).Contains(gameSettings.Handicap))
+            {
+                yield return gameSettings with
+                {
+                    BoardSize = boardSize,
+                };
+            }
+        }
+
+        if (gameSettings.Komi != 0)
+        {
+            yield return gameSettings with
+            {
+                Komi = 0,
+            };
+        }
+
+        foreach (var handicap in ValidHandicaps(gameSettings.BoardSize))
+        {
+            if (handicap < gameSettings.Handicap)
+            {
+                yield return gameSettings with
+                {
+                    Handicap = handicap,
+                };
+            }
+        }
+
+        foreach (
+            var timeSettings in TimeSettingsGenerators.AnyArbitrary.Shrinker(
+                gameSettings.TimeSettings
+            )
+        )
+        {
+            yield return gameSettings with
+            {
+                TimeSettings = timeSettings,
+            };
+        }
+    }
 }

@@ -190,11 +190,9 @@ public static class GameLogic
         }
 
         var remainingHistory = state.History.RemoveRange(index, state.History.Count - index);
-        var previousPosition = remainingHistory
-            .InitOrNull()
-            ?.Replay(state.Settings)
+        var (currentPosition, previousPosition) = remainingHistory
+            .Replay(state.Settings)
             .ValueOrThrow(CorruptHistory);
-        var currentPosition = remainingHistory.Replay(state.Settings).ValueOrThrow(CorruptHistory);
 
         var updatedState = state with
         {
@@ -249,6 +247,7 @@ public static class GameLogic
             {
                 History = state.History.Add(new BoardEvent.Stone(stone.Color, stone.Point)),
                 CurrentBoard = validatedPosition,
+                PreviousPositionHash = state.CurrentBoard.Hash,
             }
             select updatedState.CompleteTurn().IncreaseRevision();
 
@@ -269,6 +268,7 @@ public static class GameLogic
         var updatedState = state with
         {
             History = state.History.Add(new BoardEvent.Pass(pass.Color)),
+            PreviousPositionHash = state.CurrentBoard.Hash,
         };
 
         var lastEvt = state.History.LastOrDefault();

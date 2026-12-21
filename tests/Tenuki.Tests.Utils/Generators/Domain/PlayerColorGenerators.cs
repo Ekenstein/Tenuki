@@ -13,6 +13,7 @@ public static class PlayerColorGenerators
             ColorPreference.OwnerTakesBlack => Gen.Constant(PlayerColor.Black),
             ColorPreference.OwnerTakesWhite => Gen.Constant(PlayerColor.White),
             ColorPreference.Random => Any,
-            _ => throw new ArgumentOutOfRangeException(nameof(preference)),
         };
+
+    public static Arbitrary<PlayerColor> AnyArbitrary => Arb.From(Any);
 }

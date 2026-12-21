@@ -18,9 +18,6 @@ internal static class GameStateExtensions
             {
                 PlayerColor.Black => state.Clock.Black.IsTimeOver,
                 PlayerColor.White => state.Clock.White.IsTimeOver,
-                _ => throw new NotSupportedException(
-                    $"The color '{state.NextPlayer}' is not supported."
-                ),
             };
 
         internal BoardPosition? GetPreviousPosition()
@@ -31,7 +28,10 @@ internal static class GameStateExtensions
                 return null;
             }
 
-            return historyWithoutLastMove.Replay(state.Settings).ValueOrThrow(CorruptHistory);
+            return historyWithoutLastMove
+                .Replay(state.Settings)
+                .ValueOrThrow(CorruptHistory)
+                .Current;
 
             static InvalidOperationException CorruptHistory(IEnumerable<Error> errors)
             {

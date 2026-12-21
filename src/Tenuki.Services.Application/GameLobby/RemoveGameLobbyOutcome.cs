@@ -11,7 +11,7 @@ public closed record RemoveGameLobbyOutcome
 
     public sealed record Success : RemoveGameLobbyOutcome;
 
-    public sealed record RevisionMismatch : RemoveGameLobbyOutcome;
+    public sealed record Conflict : RemoveGameLobbyOutcome;
 
     public sealed record Failure(ImmutableList<Error> Errors) : RemoveGameLobbyOutcome;
 }

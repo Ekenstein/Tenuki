@@ -6,6 +6,7 @@ namespace Tenuki.Services.Application.GameLobby;
 public sealed class GameLobbyService(
     IGameLobbyStore store,
     IIdGenerator idGenerator,
+    IConcurrencyRetryStrategy retryStrategy,
     Random random,
     TimeProvider timeProvider
 )
@@ -31,13 +32,27 @@ public sealed class GameLobbyService(
             : new CreateGameLobbyOutcome.Created(gameId, ownerToken);
     }
 
-    public async Task<RemoveGameLobbyOutcome> RemoveGameLobbyAsync(
+    public Task<RemoveGameLobbyOutcome> RemoveGameLobbyAsync(
         GameId gameId,
         SecretToken ownerToken,
         CancellationToken cancellationToken
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
+
+        return retryStrategy.ExecuteAsync(
+            ct => RemoveGameLobbyCoreAsync(gameId, ownerToken, ct),
+            outcome => outcome is RemoveGameLobbyOutcome.Conflict,
+            cancellationToken
+        );
+    }
+
+    private async Task<RemoveGameLobbyOutcome> RemoveGameLobbyCoreAsync(
+        GameId gameId,
+        SecretToken ownerToken,
+        CancellationToken cancellationToken
+    )
+    {
         var lobby = await store.GetAsync(gameId, cancellationToken);
         if (lobby == null)
         {
@@ -57,7 +72,7 @@ public sealed class GameLobbyService(
         }
 
         return !await store.RemoveAsync(gameId, lobby.State.Revision, cancellationToken)
-            ? new RemoveGameLobbyOutcome.RevisionMismatch()
+            ? new RemoveGameLobbyOutcome.Conflict()
             : new RemoveGameLobbyOutcome.Success();
     }
 
@@ -71,9 +86,29 @@ public sealed class GameLobbyService(
         return entry?.State;
     }
 
-    public async Task<AddChallengeOutcome> AddChallengeAsync(
+    public Task<AddChallengeOutcome> AddChallengeAsync(
         GameId gameId,
         GameLobbySettings proposedSettings,
+        CancellationToken cancellationToken
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var challengeId = ChallengeId.NewId(idGenerator);
+        var challenge = new GameChallenge(challengeId, proposedSettings);
+        var ownerToken = SecretToken.Generate();
+
+        return retryStrategy.ExecuteAsync(
+            ct => AddChallengeCoreAsync(gameId, challenge, ownerToken, ct),
+            outcome => outcome is AddChallengeOutcome.Conflict,
+            cancellationToken
+        );
+    }
+
+    private async Task<AddChallengeOutcome> AddChallengeCoreAsync(
+        GameId gameId,
+        GameChallenge challenge,
+        SecretToken ownerToken,
         CancellationToken cancellationToken
     )
     {
@@ -85,20 +120,15 @@ public sealed class GameLobbyService(
             return new AddChallengeOutcome.NotFound(gameId);
         }
 
-        var challengeId = ChallengeId.NewId(idGenerator);
-        var challenge = new GameChallenge(challengeId, proposedSettings);
-
         var result = GameLobbyLogic.AddChallenge(lobby.State, challenge);
         if (!result.TryGetValue(out var challengeAdded))
         {
             return new AddChallengeOutcome.Failure(result.Errors);
         }
 
-        var ownerToken = SecretToken.Generate();
-
         var updatedLobby = lobby.Select(_ => challengeAdded) with
         {
-            Ownership = lobby.Ownership.AddChallenger(challengeId, ownerToken),
+            Ownership = lobby.Ownership.AddChallenger(challenge.Id, ownerToken),
         };
 
         return !await store.UpdateAsync(updatedLobby, lobby.State.Revision, cancellationToken)
@@ -106,7 +136,7 @@ public sealed class GameLobbyService(
             : new AddChallengeOutcome.Added(challenge.Id, ownerToken);
     }
 
-    public async Task<RemoveChallengeOutcome> RemoveChallengeAsync(
+    public Task<RemoveChallengeOutcome> RemoveChallengeAsync(
         GameId gameId,
         ChallengeId challengeId,
         SecretToken ownerToken,
@@ -114,6 +144,20 @@ public sealed class GameLobbyService(
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
+        return retryStrategy.ExecuteAsync(
+            ct => RemoveChallengeCoreAsync(gameId, challengeId, ownerToken, ct),
+            outcome => outcome is RemoveChallengeOutcome.Conflict,
+            cancellationToken
+        );
+    }
+
+    private async Task<RemoveChallengeOutcome> RemoveChallengeCoreAsync(
+        GameId gameId,
+        ChallengeId challengeId,
+        SecretToken ownerToken,
+        CancellationToken cancellationToken
+    )
+    {
         var lobby = await store.GetAsync(gameId, cancellationToken);
         if (lobby == null)
         {
@@ -144,7 +188,7 @@ public sealed class GameLobbyService(
             : new RemoveChallengeOutcome.Applied();
     }
 
-    public async Task<AcceptChallengeOutcome> AcceptChallengeAsync(
+    public Task<AcceptChallengeOutcome> AcceptChallengeAsync(
         GameId gameId,
         ChallengeId challengeId,
         SecretToken ownerToken,
@@ -152,7 +196,23 @@ public sealed class GameLobbyService(
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
+        var randomColor = random.Next(2) == 0 ? PlayerColor.Black : PlayerColor.White;
 
+        return retryStrategy.ExecuteAsync(
+            ct => AcceptChallengeCoreAsync(gameId, challengeId, ownerToken, randomColor, ct),
+            outcome => outcome is AcceptChallengeOutcome.Conflict,
+            cancellationToken
+        );
+    }
+
+    private async Task<AcceptChallengeOutcome> AcceptChallengeCoreAsync(
+        GameId gameId,
+        ChallengeId challengeId,
+        SecretToken ownerToken,
+        PlayerColor randomColor,
+        CancellationToken cancellationToken
+    )
+    {
         var lobby = await store.GetAsync(gameId, cancellationToken);
         if (lobby == null)
         {
@@ -163,8 +223,6 @@ public sealed class GameLobbyService(
         {
             return new AcceptChallengeOutcome.Forbidden();
         }
-
-        var randomColor = random.Next(2) == 0 ? PlayerColor.Black : PlayerColor.White;
 
         var accepted = GameLobbyLogic.AcceptChallenge(lobby.State, challengeId, randomColor);
         if (!accepted.TryGetValue(out var started))

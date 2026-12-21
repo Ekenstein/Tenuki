@@ -114,15 +114,8 @@ public sealed partial class ArchitectureTests
             .Check(ArchitectureFixture.Architecture);
     }
 
-    private static bool IsProductionType(IType type)
-    {
-        if (type.Assembly.Name.Contains(".Tests"))
-        {
-            return false;
-        }
-
-        return type.Assembly.Name.StartsWith("Tenuki.", StringComparison.Ordinal);
-    }
+    private static bool IsProductionType(IType type) =>
+        ArchitectureFixture.ProductionAssemblies.Any(x => x.FullName == type.Assembly.FullName);
 
     private static bool IsTransportMethod(MethodMember method)
     {

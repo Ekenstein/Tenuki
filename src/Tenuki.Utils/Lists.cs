@@ -16,6 +16,11 @@ public static class Lists
     )
         where TKey : notnull => [.. pairs];
 
+    public static ImmutableDictionary<TKey, TValue>.Builder MutableMapOf<TKey, TValue>(
+        params KeyValuePair<TKey, TValue>[] pairs
+    )
+        where TKey : notnull => MapOf(pairs).ToBuilder();
+
     public static KeyValuePair<TKey, TValue> PairOf<TKey, TValue>(TKey key, TValue value)
         where TKey : notnull => new(key, value);
 
@@ -71,5 +76,30 @@ public static class Lists
         }
 
         yield return batch.ToImmutable();
+    }
+
+    public static IEnumerable<T> Interleave<T>(this IEnumerable<T> first, IEnumerable<T> second)
+    {
+        using var a = first.GetEnumerator();
+        using var b = second.GetEnumerator();
+
+        while (true)
+        {
+            var hasA = a.MoveNext();
+            var hasB = b.MoveNext();
+
+            if (!hasA && !hasB)
+                yield break;
+
+            if (hasA)
+            {
+                yield return a.Current;
+            }
+
+            if (hasB)
+            {
+                yield return b.Current;
+            }
+        }
     }
 }

@@ -8,6 +8,7 @@ var server = builder
     {
         var connectionString = redis.Resource.GetConnectionStringAsync(context.CancellationToken);
         context.EnvironmentVariables["Redis__ConnectionString"] = connectionString;
+        context.EnvironmentVariables["SignalR__EnableDetailedErrors"] = true;
     })
     .WaitFor(redis);
 

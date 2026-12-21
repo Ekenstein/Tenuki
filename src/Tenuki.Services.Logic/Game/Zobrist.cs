@@ -20,7 +20,6 @@ internal static class Zobrist
         {
             PlayerColor.Black => 0UL,
             PlayerColor.White => 1UL,
-            _ => throw new NotSupportedException(),
         };
 
         return Mix(value);

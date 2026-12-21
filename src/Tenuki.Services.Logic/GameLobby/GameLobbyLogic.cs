@@ -130,6 +130,5 @@ public static class GameLobbyLogic
             ColorPreference.OwnerTakesBlack => PlayerColor.Black,
             ColorPreference.OwnerTakesWhite => PlayerColor.White,
             ColorPreference.Random => randomColor,
-            _ => throw new ArgumentOutOfRangeException(nameof(colorPreference)),
         };
 }

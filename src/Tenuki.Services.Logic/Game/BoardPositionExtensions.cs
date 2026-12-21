@@ -85,9 +85,6 @@ internal static class BoardPositionExtensions
                 {
                     WhiteCaptures = updatedBoard.WhiteCaptures + group.Stones.Count,
                 },
-                _ => throw new NotSupportedException(
-                    $"The color '{stone.Color}' is not supported."
-                ),
             };
         }
 

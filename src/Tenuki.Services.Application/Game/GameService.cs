@@ -33,6 +33,7 @@ public sealed class GameService(IGameStore store, IGamePresence presence, TimePr
         GameId gameId,
         long expectedRevision,
         GameCommand command,
+        SecretToken token,
         CancellationToken cancellationToken
     )
     {
@@ -42,6 +43,17 @@ public sealed class GameService(IGameStore store, IGamePresence presence, TimePr
         if (game is null)
         {
             return new GameCommandResponse.NotFound(gameId);
+        }
+
+        var tokenHash = command.Color switch
+        {
+            PlayerColor.Black => game.Ownership.Black,
+            PlayerColor.White => game.Ownership.White,
+        };
+
+        if (!token.Verify(tokenHash))
+        {
+            return new GameCommandResponse.Forbidden();
         }
 
         var commandOutcome = GameLogic.ApplyGameCommand(

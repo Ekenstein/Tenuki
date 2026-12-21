@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Tenuki.Server.BackgroundServices;
 using Tenuki.Server.Json;
+using Tenuki.Server.Messaging;
 using Tenuki.Server.Redis;
 using Tenuki.Server.Tests.Clients;
 using Tenuki.Services.Application;
@@ -107,6 +108,18 @@ public sealed class ServerFixture : IAsyncDisposable
         cancellationToken.ThrowIfCancellationRequested();
         var presence = _serverFactory.Services.GetRequiredService<IConnectionPresence>();
         await presence.UnregisterAsync(connectionId, cancellationToken);
+    }
+
+    public Task BroadcastMessageAsync<TMessage>(
+        TMessage message,
+        CancellationToken cancellationToken
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var broadcaster = _serverFactory.Services.GetRequiredService<
+            IMessageBroadcaster<TMessage>
+        >();
+        return broadcaster.BroadcastAsync(message, cancellationToken);
     }
 
     public async ValueTask DisposeAsync()

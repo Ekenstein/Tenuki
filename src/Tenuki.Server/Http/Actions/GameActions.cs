@@ -1,6 +1,7 @@
 ﻿using System.Collections.Immutable;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Tenuki.Commons;
+using Tenuki.Server.Http.Bindings;
 using Tenuki.Server.Http.Models;
 using Tenuki.Services.Application.Game;
 
@@ -13,19 +14,30 @@ internal static class GameActions
             Ok<PostGameCommandResponse>,
             NotFound<GameId>,
             Conflict<GameCommandConflictResponse>,
-            BadRequest<ImmutableList<Error>>
+            BadRequest<ImmutableList<Error>>,
+            UnauthorizedHttpResult,
+            StatusCodeHttpResult
         >
     > PostGameCommandAsync(
         GameService service,
         GameId gameId,
         PostGameCommandRequest request,
+        OwnershipCredentials? credentials,
         CancellationToken cancellationToken
     )
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (credentials == null)
+        {
+            return TypedResults.Unauthorized();
+        }
+
         var result = await service.ApplyGameCommandAsync(
             gameId,
             request.ExpectedRevision,
             request.Command,
+            credentials.Token,
             cancellationToken
         );
 
@@ -44,6 +56,9 @@ internal static class GameActions
                 TypedResults.Conflict<GameCommandConflictResponse>(
                     new GameCommandConflictResponse.TimeExpired(timeExpired.Revision)
                 ),
+            GameCommandResponse.Forbidden => TypedResults.StatusCode(
+                StatusCodes.Status403Forbidden
+            ),
         };
     }
 

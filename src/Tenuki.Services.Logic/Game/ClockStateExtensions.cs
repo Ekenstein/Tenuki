@@ -20,7 +20,6 @@ internal static class ClockStateExtensions
         {
             PlayerColor.Black => state with { Black = state.Black.CompleteTurn(timeSettings) },
             PlayerColor.White => state with { White = state.White.CompleteTurn(timeSettings) },
-            _ => throw new NotSupportedException($"The color '{player}' is not supported."),
         };
 
     internal static ClockState UpdateClockState(
@@ -41,7 +40,6 @@ internal static class ClockStateExtensions
             {
                 White = state.White.UpdateClock(settings, elapsedMs),
             },
-            _ => throw new NotSupportedException($"The color '{player}' is not supported."),
         };
     }
 }

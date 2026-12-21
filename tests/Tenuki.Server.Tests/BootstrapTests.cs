@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Tenuki.Server.Options;
@@ -61,6 +62,29 @@ public sealed class BootstrapTests
         AssertCanConfigure(options, "ConnectionPresence");
     }
 
+    [Fact]
+    public void Start_Server_With_Negative_Max_Retries_In_Bounded_Retry_Strategy_Throws()
+    {
+        var options = new BoundedRetryStrategyOptions { MaxRetries = -1 };
+
+        AssertThrowsValidationException(options, "ConcurrencyRetry");
+    }
+
+    [Fact]
+    public void Can_Configure_Bounded_Retry_Strategy()
+    {
+        var options = new BoundedRetryStrategyOptions { MaxRetries = 1337 };
+
+        AssertCanConfigure(options, "ConcurrencyRetry");
+    }
+
+    private static void AssertThrowsValidationException<T>(T options, string sectionName)
+    {
+        var config = ServerFactory.ValidConfig.SetItems(options.ToConfiguration(sectionName));
+        using var server = new ServerFactory(new FakeTimeProvider(), config);
+        Assert.Throws<OptionsValidationException>(server.CreateClient);
+    }
+
     private static void AssertCanConfigure<T>(T options, string sectionName)
         where T : class
     {
@@ -68,6 +92,7 @@ public sealed class BootstrapTests
 
         using var server = new ServerFactory(new FakeTimeProvider(), config);
         var actual = server.Services.GetRequiredService<IOptions<T>>();
+
         Assert.Equivalent(options, actual.Value, strict: true);
     }
 

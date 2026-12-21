@@ -15,7 +15,11 @@ public sealed class ServerFactory(
 ) : WebApplicationFactory<Program>
 {
     public static readonly ImmutableDictionary<string, string?> ValidConfig = MapOf(
-        PairOf<string, string?>("Redis:ConnectionString", "localhost:6379,password=secret_password")
+        PairOf<string, string?>(
+            "Redis:ConnectionString",
+            "localhost:6379,password=secret_password"
+        ),
+        PairOf<string, string?>("SignalR:EnableDetailedErrors", "true")
     );
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

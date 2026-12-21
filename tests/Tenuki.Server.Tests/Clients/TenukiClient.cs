@@ -47,11 +47,20 @@ public sealed class TenukiClient : IAsyncDisposable
     public Task JoinGameAsync(GameId gameId, CancellationToken cancellationToken) =>
         _hubConnection.InvokeAsync(nameof(TenukiHub.JoinGame), gameId, cancellationToken);
 
+    public Task LeaveGameAsync(GameId gameId, CancellationToken cancellationToken) =>
+        _hubConnection.InvokeAsync(nameof(TenukiHub.LeaveGame), gameId, cancellationToken);
+
     public Task JoinLobbyAsync(CancellationToken cancellationToken) =>
         _hubConnection.InvokeAsync(nameof(TenukiHub.JoinLobby), cancellationToken);
 
+    public Task LeaveLobbyAsync(CancellationToken cancellationToken) =>
+        _hubConnection.InvokeAsync(nameof(TenukiHub.LeaveLobby), cancellationToken);
+
     public Task JoinGameLobbyAsync(GameId gameId, CancellationToken cancellationToken) =>
         _hubConnection.InvokeAsync(nameof(TenukiHub.JoinGameLobby), gameId, cancellationToken);
+
+    public Task LeaveGameLobbyAsync(GameId gameId, CancellationToken cancellationToken) =>
+        _hubConnection.InvokeAsync(nameof(TenukiHub.LeaveGameLobby), gameId, cancellationToken);
 
     public async ValueTask DisposeAsync()
     {
@@ -78,6 +87,11 @@ public sealed class ReceivedMessages<T>
     public bool TryRead([MaybeNullWhen(false)] out T message) =>
         _channel.Reader.TryRead(out message);
 
+    public Task<ReceivedMessage<T, T>?> WaitForMessageAsync(
+        TimeSpan cancelAfter,
+        CancellationToken cancellationToken
+    ) => WaitForMessageAsync<T>(_ => true, cancelAfter, cancellationToken);
+
     public async Task<ReceivedMessage<T, U>?> WaitForMessageAsync<U>(
         Predicate<U> predicate,
         TimeSpan cancelAfter,
@@ -88,7 +102,7 @@ public sealed class ReceivedMessages<T>
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(cancelAfter);
 
-        var prefix = ImmutableList.CreateBuilder<T>();
+        var prefix = MutableListOf<T>();
 
         try
         {
