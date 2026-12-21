@@ -2,7 +2,6 @@
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 using Tenuki.Commons;
-using Tenuki.Server.Extensions;
 using Tenuki.Server.Messaging;
 using Tenuki.Services.Application.GameLobby;
 
@@ -116,12 +115,6 @@ internal sealed class RedisGameLobbyStore(
         return Task.WhenAll(
             transaction.QueueAsync(
                 new IncomingMessage.GameLobbyChanged(lobby.State),
-                streamSettings,
-                jsonOptions.Value.SerializerOptions,
-                cancellationToken
-            ),
-            transaction.QueueAsync(
-                new IncomingMessage.GameLobbyDescriptionChanged(lobby.State.ToDescription()),
                 streamSettings,
                 jsonOptions.Value.SerializerOptions,
                 cancellationToken

@@ -1,16 +1,12 @@
-﻿using System.Collections.Immutable;
-using Tenuki.Protocol;
+﻿using Tenuki.Protocol;
 
 namespace Tenuki.Server.Messaging;
 
-internal closed record OutgoingMessage<TId>(ImmutableList<TId> SourceIds)
+internal closed record OutgoingMessage
 {
-    internal sealed record Game(GameMessage Message, ImmutableList<TId> SourceIds)
-        : OutgoingMessage<TId>(SourceIds);
+    internal sealed record Game(GameMessage Message) : OutgoingMessage;
 
-    internal sealed record Lobby(LobbyMessage Message, ImmutableList<TId> SourceIds)
-        : OutgoingMessage<TId>(SourceIds);
+    internal sealed record Lobby(LobbyMessage Message) : OutgoingMessage;
 
-    internal sealed record GameLobby(GameLobbyMessage Message, ImmutableList<TId> SourceIds)
-        : OutgoingMessage<TId>(SourceIds);
+    internal sealed record GameLobby(GameLobbyMessage Message) : OutgoingMessage;
 }

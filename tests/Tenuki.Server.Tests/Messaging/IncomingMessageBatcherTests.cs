@@ -3,6 +3,7 @@ using FsCheck;
 using FsCheck.Fluent;
 using FsCheck.Xunit;
 using Tenuki.Protocol;
+using Tenuki.Server.Extensions;
 using Tenuki.Server.Messaging;
 using Xunit;
 
@@ -54,45 +55,57 @@ public sealed class IncomingMessageBatcherTests
     }
 
     [Property]
-    internal bool OutgoingMessage_Type_Represents_The_Incoming_Message_Type(
+    internal void Incoming_Message_Type_Determines_Outgoing_Message_Types(
         MessageEnvelope<Guid, IncomingMessage>[] items
     )
     {
         var incomingById = items.ToDictionary(x => x.Id);
-        return items
-            .Batch()
-            .All(batch =>
+
+        foreach (var batch in items.Batch())
+        {
+            var incoming = incomingById[batch.SourceIds[0]].Message;
+
+            switch (incoming)
             {
-                var incomingType = incomingById[batch.SourceIds[0]].Message;
-                return (incomingType, batch) switch
-                {
-                    (
-                        IncomingMessage.GameLobbyAdded,
-                        OutgoingMessage<Guid>.Lobby { Message: LobbyMessage.GameLobbiesAdded }
-                    ) => true,
-                    (
-                        IncomingMessage.GameLobbyRemoved,
-                        OutgoingMessage<Guid>.Lobby { Message: LobbyMessage.GameLobbiesRemoved }
-                    ) => true,
-                    (
-                        IncomingMessage.GameChanged,
-                        OutgoingMessage<Guid>.Game { Message: GameMessage.CommandsCommitted }
-                    ) => true,
-                    (
-                        IncomingMessage.GameLobbyChanged,
-                        OutgoingMessage<Guid>.GameLobby { Message: GameLobbyMessage.StateUpdated }
-                    ) => true,
-                    (
-                        IncomingMessage.GameLobbyDescriptionChanged,
-                        OutgoingMessage<Guid>.Lobby { Message: LobbyMessage.GameLobbiesChanged }
-                    ) => true,
-                    (_, _) => false,
-                };
-            });
+                case IncomingMessage.GameLobbyAdded:
+                    Assert.IsType<LobbyMessage.GameLobbiesAdded>(
+                        Assert.IsType<OutgoingMessage.Lobby>(Assert.Single(batch.Messages)).Message
+                    );
+                    break;
+
+                case IncomingMessage.GameLobbyRemoved:
+                    Assert.IsType<LobbyMessage.GameLobbiesRemoved>(
+                        Assert.IsType<OutgoingMessage.Lobby>(Assert.Single(batch.Messages)).Message
+                    );
+                    break;
+
+                case IncomingMessage.GameChanged:
+                    Assert.IsType<GameMessage.CommandsCommitted>(
+                        Assert.IsType<OutgoingMessage.Game>(Assert.Single(batch.Messages)).Message
+                    );
+                    break;
+
+                case IncomingMessage.GameLobbyChanged:
+                    var lobbyUpdate = Assert.Single(batch.Messages.OfType<OutgoingMessage.Lobby>());
+
+                    Assert.IsType<LobbyMessage.GameLobbiesChanged>(lobbyUpdate.Message);
+
+                    var stateUpdates = batch.Messages.OfType<OutgoingMessage.GameLobby>().ToArray();
+
+                    Assert.NotEmpty(stateUpdates);
+
+                    Assert.All(stateUpdates, update =>
+                        Assert.IsType<GameLobbyMessage.StateUpdated>(update.Message)
+                    );
+
+                    Assert.Equal(stateUpdates.Length + 1, batch.Messages.Count);
+                    break;
+            }
+        }
     }
 
     [Property]
-    internal bool CommandsCommitted_Accurately_Represents_Its_Source_Messages(
+    internal void CommandsCommitted_Accurately_Represents_Its_Source_Messages(
         MessageEnvelope<Guid, IncomingMessage.GameChanged>[] items
     )
     {
@@ -102,32 +115,29 @@ public sealed class IncomingMessageBatcherTests
             MessageEnvelope.Create(x.Id, (IncomingMessage)x.Message)
         );
 
-        return receivedMessages
-            .Batch()
-            .All(outgoing =>
-            {
-                var sources = outgoing.SourceIds.Select(id => incomingById[id].Message).ToArray();
+        foreach (var batch in receivedMessages.Batch())
+        {
+            var sources = batch.SourceIds.Select(id => incomingById[id].Message).ToArray();
 
-                var first = sources[0].Game;
-                var last = sources[^1].Game;
+            var outgoing = Assert.IsType<OutgoingMessage.Game>(Assert.Single(batch.Messages));
 
-                return outgoing
-                        is OutgoingMessage<Guid>.Game
-                        {
-                            Message: GameMessage.CommandsCommitted message
-                        }
-                    && message.PreviousRevision == first.Revision - 1
-                    && message.Revision == last.Revision
-                    && sources.All(x => x.Game.Id == message.GameId)
-                    && sources
-                        .Zip(sources.Skip(1))
-                        .All(pair => pair.First.Game.Revision + 1 == pair.Second.Game.Revision)
-                    && sources.SelectMany(x => x.CommittedCommands).SequenceEqual(message.Commands);
-            });
+            var message = Assert.IsType<GameMessage.CommandsCommitted>(outgoing.Message);
+
+            Assert.Equal(sources[0].Game.Revision - 1, message.PreviousRevision);
+            Assert.Equal(sources[^1].Game.Revision, message.Revision);
+
+            Assert.All(sources, source => Assert.Equal(message.GameId, source.Game.Id));
+
+            Assert.All(sources.Zip(sources.Skip(1)), pair =>
+                Assert.Equal(pair.First.Game.Revision + 1, pair.Second.Game.Revision)
+            );
+
+            Assert.Equal(sources.SelectMany(x => x.CommittedCommands), message.Commands);
+        }
     }
 
     [Property]
-    internal void GameLobby_Changes_Produce_One_Message_Per_GameId(
+    internal void GameLobby_Changes_Produce_One_StateUpdated_Per_GameId(
         MessageEnvelope<Guid, IncomingMessage.GameLobbyChanged>[] items
     )
     {
@@ -139,13 +149,102 @@ public sealed class IncomingMessageBatcherTests
 
         var actual = receivedMessages
             .Batch()
-            .Select(x => Assert.IsType<OutgoingMessage<Guid>.GameLobby>(x))
+            .SelectMany(x => x.Messages)
+            .OfType<OutgoingMessage.GameLobby>()
             .Select(x => Assert.IsType<GameLobbyMessage.StateUpdated>(x.Message))
             .Select(x => x.GameId)
             .ToArray();
 
         Assert.Equal(expected.Count, actual.Length);
         Assert.True(expected.SetEquals(actual));
+    }
+
+    [Property]
+    internal void Batches_Always_Contain_Outgoing_Messages(
+        MessageEnvelope<Guid, IncomingMessage>[] items
+    )
+    {
+        Assert.All(items.Batch(), batch => Assert.NotEmpty(batch.Messages));
+    }
+
+    [Property]
+    internal void Batches_Always_Contain_Source_Ids(MessageEnvelope<Guid, IncomingMessage>[] items)
+    {
+        Assert.All(items.Batch(), batch => Assert.NotEmpty(batch.SourceIds));
+    }
+
+    [Property]
+    internal void GameLobby_Changes_Belong_To_A_Single_Batch(
+        MessageEnvelope<Guid, IncomingMessage.GameLobbyChanged>[] items
+    )
+    {
+        var receivedMessages = items.Select(x =>
+            MessageEnvelope.Create(x.Id, (IncomingMessage)x.Message)
+        );
+
+        var batches = receivedMessages.Batch().ToArray();
+
+        if (items.Length == 0)
+        {
+            Assert.Empty(batches);
+            return;
+        }
+
+        var batch = Assert.Single(batches);
+
+        Assert.Equal(items.Select(x => x.Id).Order(), batch.SourceIds.Order());
+    }
+
+    [Property]
+    internal void GameLobby_Changes_Produce_Latest_Lobby_Descriptions(
+        MessageEnvelope<Guid, IncomingMessage.GameLobbyChanged>[] items
+    )
+    {
+        var receivedMessages = items.Select(x =>
+            MessageEnvelope.Create(x.Id, (IncomingMessage)x.Message)
+        );
+
+        var expected = items
+            .Select(x => x.Message.GameLobby)
+            .GroupBy(x => x.GameId)
+            .Select(group => group.MaxBy(x => x.Revision)!)
+            .Select(x => x.ToDescription())
+            .ToArray();
+
+        var actual = receivedMessages
+            .Batch()
+            .SelectMany(x => x.Messages)
+            .OfType<OutgoingMessage.Lobby>()
+            .Select(x => Assert.IsType<LobbyMessage.GameLobbiesChanged>(x.Message))
+            .SelectMany(x => x.GameLobbies)
+            .ToArray();
+
+        Assert.Equivalent(expected, actual, strict: true);
+    }
+
+    [Property]
+    internal void GameLobby_State_And_Description_Projections_Are_Consistent(
+        MessageEnvelope<Guid, IncomingMessage.GameLobbyChanged>[] items
+    )
+    {
+        var receivedMessages = items.Select(x =>
+            MessageEnvelope.Create(x.Id, (IncomingMessage)x.Message)
+        );
+
+        foreach (var batch in receivedMessages.Batch())
+        {
+            var expected = batch
+                .Messages.OfType<OutgoingMessage.GameLobby>()
+                .Select(x => Assert.IsType<GameLobbyMessage.StateUpdated>(x.Message))
+                .Select(x => x.State.ToDescription())
+                .ToArray();
+
+            var lobby = Assert.Single(batch.Messages.OfType<OutgoingMessage.Lobby>());
+
+            var message = Assert.IsType<LobbyMessage.GameLobbiesChanged>(lobby.Message);
+
+            Assert.Equivalent(expected, message.GameLobbies, strict: true);
+        }
     }
 
     [Property]
@@ -159,76 +258,27 @@ public sealed class IncomingMessageBatcherTests
             MessageEnvelope.Create(x.Id, (IncomingMessage)x.Message)
         );
 
-        foreach (var outgoing in receivedMessages.Batch())
+        foreach (var batch in receivedMessages.Batch())
         {
-            var gameLobby = Assert.IsType<OutgoingMessage<Guid>.GameLobby>(outgoing);
-
-            var message = Assert.IsType<GameLobbyMessage.StateUpdated>(gameLobby.Message);
-
-            var sources = outgoing
+            var sources = batch
                 .SourceIds.Select(id => incomingById[id].Message.GameLobby)
-                .ToArray();
+                .ToLookup(x => x.GameId);
 
-            var latest = sources.MaxBy(x => x.Revision)!;
+            foreach (var outgoing in batch.Messages.OfType<OutgoingMessage.GameLobby>())
+            {
+                var message = Assert.IsType<GameLobbyMessage.StateUpdated>(outgoing.Message);
 
-            Assert.All(sources, x => Assert.Equal(message.GameId, x.GameId));
+                var gameLobbySources = sources[message.GameId];
 
-            Assert.Equal(latest.GameId, message.GameId);
-            Assert.Equal(latest.Revision, message.Revision);
-            Assert.Equal(latest, message.State);
+                Assert.NotEmpty(gameLobbySources);
+
+                var latest = gameLobbySources.MaxBy(x => x.Revision)!;
+
+                Assert.Equal(latest.GameId, message.GameId);
+                Assert.Equal(latest.Revision, message.Revision);
+                Assert.Equal(latest, message.State);
+            }
         }
-    }
-
-    [Property]
-    internal void GameLobby_Descriptions_Are_Coalesced_To_Latest_Revision(
-        MessageEnvelope<Guid, IncomingMessage.GameLobbyDescriptionChanged>[] items
-    )
-    {
-        var receivedMessages = items.Select(x =>
-            MessageEnvelope.Create(x.Id, (IncomingMessage)x.Message)
-        );
-
-        var expected = items
-            .Select(x => x.Message.GameLobby)
-            .GroupBy(x => x.Id)
-            .Select(group => group.MaxBy(x => x.Revision)!)
-            .ToHashSet();
-
-        var actual = receivedMessages
-            .Batch()
-            .Select(x => Assert.IsType<OutgoingMessage<Guid>.Lobby>(x))
-            .Select(x => Assert.IsType<LobbyMessage.GameLobbiesChanged>(x.Message))
-            .SelectMany(x => x.GameLobbies)
-            .ToArray();
-
-        Assert.Equal(expected.Count, actual.Length);
-        Assert.True(expected.SetEquals(actual));
-    }
-
-    [Property]
-    internal void GameLobby_Description_Changes_Produce_A_Single_Lobby_Message(
-        MessageEnvelope<Guid, IncomingMessage.GameLobbyDescriptionChanged>[] items
-    )
-    {
-        var receivedMessages = items.Select(x =>
-            MessageEnvelope.Create(x.Id, (IncomingMessage)x.Message)
-        );
-
-        var outgoing = receivedMessages.Batch().ToArray();
-
-        if (items.Length == 0)
-        {
-            Assert.Empty(outgoing);
-            return;
-        }
-
-        var batch = Assert.Single(outgoing);
-
-        var lobby = Assert.IsType<OutgoingMessage<Guid>.Lobby>(batch);
-
-        Assert.IsType<LobbyMessage.GameLobbiesChanged>(lobby.Message);
-
-        Assert.Equal(items.Select(x => x.Id).Order(), batch.SourceIds.Order());
     }
 
     [Property]
@@ -289,9 +339,9 @@ public sealed class IncomingMessageBatcherTests
             .Select((change, index) => MessageEnvelope.Create(index, (IncomingMessage)change))
             .ToArray();
 
-        var outgoing = Assert.Single(items.Batch());
+        var batch = Assert.Single(items.Batch());
 
-        var game = Assert.IsType<OutgoingMessage<int>.Game>(outgoing);
+        var game = Assert.IsType<OutgoingMessage.Game>(Assert.Single(batch.Messages));
 
         var message = Assert.IsType<GameMessage.CommandsCommitted>(game.Message);
 
@@ -301,6 +351,6 @@ public sealed class IncomingMessageBatcherTests
 
         Assert.Equal(changes.SelectMany(x => x.CommittedCommands), message.Commands);
 
-        Assert.Equal(items.Select(x => x.Id), outgoing.SourceIds);
+        Assert.Equal(items.Select(x => x.Id), batch.SourceIds);
     }
 }

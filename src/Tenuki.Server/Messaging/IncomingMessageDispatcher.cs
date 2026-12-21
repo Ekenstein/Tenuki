@@ -17,24 +17,26 @@ internal sealed class IncomingMessageDispatcher(
         where TId : notnull
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var outgoingMessages = messages.Batch();
 
-        foreach (var outgoingMessage in outgoingMessages)
+        foreach (var batch in messages.Batch())
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var broadcast = outgoingMessage switch
+            foreach (var outgoingMessage in batch.Messages)
             {
-                OutgoingMessage<TId>.Game x => games.BroadcastAsync(x.Message, cancellationToken),
-                OutgoingMessage<TId>.Lobby x => lobby.BroadcastAsync(x.Message, cancellationToken),
-                OutgoingMessage<TId>.GameLobby x => gameLobbies.BroadcastAsync(
-                    x.Message,
-                    cancellationToken
-                ),
-            };
+                cancellationToken.ThrowIfCancellationRequested();
 
-            await broadcast;
-            yield return outgoingMessage.SourceIds;
+                var broadcast = outgoingMessage switch
+                {
+                    OutgoingMessage.Game x => games.BroadcastAsync(x.Message, cancellationToken),
+                    OutgoingMessage.Lobby x => lobby.BroadcastAsync(x.Message, cancellationToken),
+                    OutgoingMessage.GameLobby x => gameLobbies.BroadcastAsync(
+                        x.Message,
+                        cancellationToken
+                    ),
+                };
+
+                await broadcast;
+            }
+            yield return batch.SourceIds;
         }
     }
 }

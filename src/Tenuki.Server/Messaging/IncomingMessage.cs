@@ -18,7 +18,4 @@ internal closed record IncomingMessage
     ) : IncomingMessage;
 
     internal sealed record GameLobbyChanged(GameLobbyState GameLobby) : IncomingMessage;
-
-    internal sealed record GameLobbyDescriptionChanged(GameLobbyDescription GameLobby)
-        : IncomingMessage;
 }

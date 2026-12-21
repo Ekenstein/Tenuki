@@ -41,10 +41,6 @@ public static class Generators
         from commands in Gen.ListOf(GameCommandGenerators.Any)
         select new IncomingMessage.GameChanged(game, [.. commands]);
 
-    internal static Gen<IncomingMessage.GameLobbyDescriptionChanged> GameLobbyDescriptionChangedGen =>
-        from lobby in GameLobbyDescriptionGenerators.Any
-        select new IncomingMessage.GameLobbyDescriptionChanged(lobby);
-
     public static Gen<GameChallenge> GameChallengeGen =>
         from id in ChallengeIdGenerators.Any
         from settings in GameLobbySettingsGenerators.Valid
@@ -84,7 +80,6 @@ public static class Generators
             GameLobbyAddedGen.Select(x => (IncomingMessage)x),
             GameChangedGen.Select(x => (IncomingMessage)x),
             GameLobbyRemovedGen.Select(x => (IncomingMessage)x),
-            GameLobbyDescriptionChangedGen.Select(x => (IncomingMessage)x),
             GameLobbyChangedGen.Select(x => (IncomingMessage)x)
         );
 
@@ -127,25 +122,6 @@ public static class Generators
     internal static Arbitrary<
         ImmutableList<IncomingMessage.GameChanged>
     > ConsecutiveGameChangesArbitrary() => Arb.From(ConsecutiveGameChangesGen);
-
-    internal static Arbitrary<MessageEnvelope<
-        Guid,
-        IncomingMessage.GameLobbyDescriptionChanged
-    >[]> GameLobbyDescriptionChangedMessages() =>
-        Arb.From(
-            CorrelatedMessagesGen(
-                (gameId, revision) =>
-                    from status in Gen.Elements(Enum.GetValues<GameLobbyStatus>())
-                    select new IncomingMessage.GameLobbyDescriptionChanged(
-                        new GameLobbyDescription(
-                            gameId,
-                            revision,
-                            GameLobbySettings.Default,
-                            status
-                        )
-                    )
-            )
-        );
 
     internal static Arbitrary<MessageEnvelope<
         Guid,
