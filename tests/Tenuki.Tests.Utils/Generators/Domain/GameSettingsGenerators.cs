@@ -53,8 +53,9 @@ public static class GameSettingsGenerators
         from boardSize in BoardSizeGen
         from komi in ArbMap.Default.GeneratorFor<double>()
         from handicap in ValidHandicapGen(boardSize)
+        from rules in GoRulesGenerators.Any
         from timeSettings in TimeSettingsGenerators.Any
-        select new GameSettings(boardSize, komi, handicap, timeSettings);
+        select new GameSettings(boardSize, komi, handicap, rules, timeSettings);
 
     public static Arbitrary<GameSettings> ValidArbitrary => Arb.From(Valid, ShrinkValid);
     public static Arbitrary<InvalidGameSettings> InvalidArbitrary => Arb.From(Invalid);
