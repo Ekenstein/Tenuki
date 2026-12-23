@@ -1,6 +1,5 @@
 ﻿using ArchUnitNET.Domain;
 using ArchUnitNET.Fluent.Slices;
-using ArchUnitNET.Loader;
 using ArchUnitNET.xUnitV3;
 using Tenuki.Protocol;
 using Tenuki.Server.SignalR;
@@ -120,16 +119,38 @@ public sealed partial class ArchitectureTests
             .AreNot(typeof(ObjectExtensions)) // General utility.
             .And()
             .ResideInAssembly(
-                ArchitectureFixture.CommonsAssembly,
-                ArchitectureFixture.UtilsAssembly
+                ArchitectureFixture.CommonsProject.Assembly,
+                ArchitectureFixture.UtilsProject.Assembly
             )
             .Should()
             .FollowCustomCondition(condition)
             .Check(ArchitectureFixture.Architecture);
     }
 
+    [Theory]
+    [MemberData(nameof(ProductionProjects))]
+    public void All_Project_References_Should_Be_Used(Project project)
+    {
+        var declared = project.GetDeclaredProjectReferences();
+        var used = project.GetUsedProjectReferences();
+
+        var unused = declared.Except(used).ToArray();
+
+        Assert.True(
+            unused.Length == 0,
+            string.Join(
+                Environment.NewLine,
+                unused.Select(reference =>
+                    $"{project}: Remove unused project reference '{reference}'."
+                )
+            )
+        );
+    }
+
     private static bool IsProductionType(IType type) =>
-        ArchitectureFixture.ProductionAssemblies.Any(x => x.FullName == type.Assembly.FullName);
+        ArchitectureFixture.ProductionProjects.Any(x =>
+            x.Assembly.FullName == type.Assembly.FullName
+        );
 
     private static bool IsTransportMethod(MethodMember method)
     {
@@ -165,4 +186,7 @@ public sealed partial class ArchitectureTests
             StringComparison.Ordinal
         );
     }
+
+    public static TheoryData<Project> ProductionProjects =>
+        [with(ArchitectureFixture.ProductionProjects)];
 }
