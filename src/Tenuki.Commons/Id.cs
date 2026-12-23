@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 
-namespace Tenuki.Utils;
+namespace Tenuki.Commons;
 
 public abstract record Id<TId>(Guid Value) : IParsable<TId>, IComparable<TId>
     where TId : Id<TId>

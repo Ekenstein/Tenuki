@@ -1,4 +1,5 @@
 ﻿using FsCheck.Xunit;
+using Tenuki.Commons;
 
 namespace Tenuki.Utils.Tests;
 
